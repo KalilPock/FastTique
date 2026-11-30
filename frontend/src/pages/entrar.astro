@@ -1,0 +1,98 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getCurrentUser, landingPathFor } from '../lib/auth';
+
+const user = getCurrentUser();
+---
+
+<BaseLayout title="Entrar — FastTique" noindex>
+  <main class="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-6 py-12">
+    <div class="space-y-1">
+      <p class="text-sm font-semibold uppercase tracking-widest text-brand-600">FastTique</p>
+      <h1 class="text-3xl font-bold text-slate-900">Acesso do organizador</h1>
+      <p class="text-sm text-slate-600">
+        Área restrita para organizadores e operadores de portaria.
+      </p>
+    </div>
+
+    {user && (
+      <p class="rounded-card border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-800">
+        Sessão ativa como <strong>{user.displayName}</strong>.
+        <a class="underline" href={landingPathFor(user)}>Continuar</a>
+      </p>
+    )}
+
+    <form id="login-form" class="space-y-4" novalidate>
+      <label class="block space-y-1">
+        <span class="text-sm font-medium text-slate-700">E-mail</span>
+        <input
+          name="email"
+          type="email"
+          autocomplete="username"
+          required
+          class="w-full rounded-card border border-slate-300 px-4 py-3 text-base"
+          placeholder="voce@exemplo.com"
+        />
+      </label>
+
+      <label class="block space-y-1">
+        <span class="text-sm font-medium text-slate-700">Senha</span>
+        <input
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          required
+          class="w-full rounded-card border border-slate-300 px-4 py-3 text-base"
+          placeholder="••••••••"
+        />
+      </label>
+
+      <p id="login-error" class="hidden rounded-card bg-red-50 px-4 py-3 text-sm text-red-700" role="alert"></p>
+
+      <button
+        type="submit"
+        class="w-full rounded-card bg-brand-600 px-4 py-3 text-base font-semibold text-white disabled:opacity-60"
+      >
+        Entrar
+      </button>
+    </form>
+  </main>
+
+  <script>
+    import { ApiError } from '../lib/api';
+    import { login, landingPathFor } from '../lib/auth';
+
+    const form = document.getElementById('login-form') as HTMLFormElement | null;
+    const errorBox = document.getElementById('login-error') as HTMLParagraphElement | null;
+
+    function showError(message: string): void {
+      if (!errorBox) return;
+      errorBox.textContent = message;
+      errorBox.classList.remove('hidden');
+    }
+
+    form?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (errorBox) errorBox.classList.add('hidden');
+
+      const data = new FormData(form);
+      const email = String(data.get('email') ?? '').trim();
+      const password = String(data.get('password') ?? '');
+      const submit = form.querySelector('button[type="submit"]') as HTMLButtonElement | null;
+
+      if (submit) submit.disabled = true;
+      try {
+        const response = await login(email, password);
+        window.location.assign(landingPathFor(response.user));
+      } catch (error) {
+        if (error instanceof ApiError) {
+          showError(error.code === 'UNAUTHENTICATED' ? 'E-mail ou senha inválidos.' : error.message);
+        } else {
+          showError('Não foi possível entrar. Tente novamente.');
+        }
+      } finally {
+        if (submit) submit.disabled = false;
+      }
+    });
+  </script>
+</BaseLayout>

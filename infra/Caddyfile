@@ -1,0 +1,10 @@
+# Replace api.fasttique.com.br with the production API domain.
+# HTTPS (and the certificate) is provisioned automatically by Caddy.
+{
+	email {$ACME_EMAIL:admin@fasttique.com.br}
+}
+
+api.fasttique.com.br {
+	encode zstd gzip
+	reverse_proxy app:8080
+}

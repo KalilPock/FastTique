@@ -29,19 +29,19 @@ Monorepo web app: `backend/src/`, `backend/src/test/`, `frontend/src/`, `fronten
 
 **Purpose**: Initialize the monorepo, Java/Spring + Flyway backend, Astro/Tailwind frontend, infra and CI.
 
-- [ ] T001 Create the monorepo skeleton (`backend/`, `frontend/`, `infra/scripts/`, `docs/`, `.github/workflows/`) per `plan.md` §Project Structure
-- [ ] T002 [P] Create `backend/pom.xml` with Java 21, Spring Boot 3.5.x, and dependencies: Web, Validation, Data JPA, Security + OAuth2 Resource Server, Actuator, Flyway, Bucket4j, OpenPDF, ZXing, Micrometer, Testcontainers, WireMock
-- [ ] T003 [P] Create `backend/src/main/resources/application.yml` and `application-prod.yml` reading `DB_URL`, `JWT_SECRET`, `CRED_KEY`, `MP_*`, `BREVO_KEY`, `DISCORD_WEBHOOK`, `CORS_ORIGINS`; enable Flyway, scheduling and only `/actuator/health` + `/actuator/health/readiness` in prod
-- [ ] T004 [P] Create `backend/Dockerfile` (multi-stage, `eclipse-temurin:21-jre`, `linux/arm64`) per `plan.md`
-- [ ] T005 [P] Create `frontend/package.json`, `frontend/astro.config.mjs` (`output: 'static'`, React + PWA integrations), `frontend/tsconfig.json` and `frontend/netlify.toml` (rewrites for `/ingresso/*`, `/portaria/*`, `/painel/*` → `index.html` 200)
-- [ ] T006 [P] Configure Tailwind CSS 4 and create `frontend/src/styles/global.css` with mobile-first tokens
-- [ ] T007 [P] Create `infra/.env.example` with exactly `DB_URL`, `JWT_SECRET`, `CRED_KEY`, `MP_CLIENT_ID`, `MP_CLIENT_SECRET`, `MP_WEBHOOK_SECRET`, `MP_NOTIFICATION_URL`, `MP_OAUTH_REDIRECT_URI`, `BREVO_KEY`, `DISCORD_WEBHOOK`, `CORS_ORIGINS`
-- [ ] T008 [P] Create `infra/docker-compose.yml` (app + caddy) and `infra/Caddyfile` (`api.<domínio>` → `app:8080`, automatic HTTPS)
-- [ ] T009 [P] Create `infra/scripts/deploy.sh` and `infra/scripts/seed-concierge.sh` skeletons (org, event, lots, users, split credentials)
-- [ ] T010 [P] Create `.github/workflows/backend-ci.yml` (`mvn verify`), `.github/workflows/backend-deploy.yml` (tests → buildx `linux/arm64` → GHCR → OCI compose) and `.github/workflows/frontend-ci.yml` (typecheck, Vitest, Astro build)
-- [ ] T011 [P] Create `docs/sandbox-checklist.md` and `docs/runbook-evento.md` skeletons with R1 and contingency sections
-- [ ] T012 [P] Execute the R1 Sandbox checklist from `research.md` and record evidence in `docs/sandbox-checklist.md` **before** any Mercado Pago adapter code (OAuth, `application_fee`, external-bank payment, D+0, `fee_details`, `x-signature`, idempotency, refund)
-- [ ] T013 [P] Create test support in `backend/src/test/java/br/com/fasttique/support/`: `PostgresContainerSupport.java` (PostgreSQL 16), `WireMockMercadoPago.java`, `WireMockBrevo.java`, `Fixtures.java`
+- [x] T001 Create the monorepo skeleton (`backend/`, `frontend/`, `infra/scripts/`, `docs/`, `.github/workflows/`) per `plan.md` §Project Structure
+- [x] T002 [P] Create `backend/pom.xml` with Java 21, Spring Boot 3.5.x, and dependencies: Web, Validation, Data JPA, Security + OAuth2 Resource Server, Actuator, Flyway, Bucket4j, OpenPDF, ZXing, Micrometer, Testcontainers, WireMock
+- [x] T003 [P] Create `backend/src/main/resources/application.yml` and `application-prod.yml` reading `DB_URL`, `JWT_SECRET`, `CRED_KEY`, `MP_*`, `BREVO_KEY`, `DISCORD_WEBHOOK`, `CORS_ORIGINS`; enable Flyway, scheduling and only `/actuator/health` + `/actuator/health/readiness` in prod
+- [x] T004 [P] Create `backend/Dockerfile` (multi-stage, `eclipse-temurin:21-jre`, `linux/arm64`) per `plan.md`
+- [x] T005 [P] Create `frontend/package.json`, `frontend/astro.config.mjs` (`output: 'static'`, React + PWA integrations), `frontend/tsconfig.json` and `frontend/netlify.toml` (rewrites for `/ingresso/*`, `/portaria/*`, `/painel/*` → `index.html` 200)
+- [x] T006 [P] Configure Tailwind CSS 4 and create `frontend/src/styles/global.css` with mobile-first tokens
+- [x] T007 [P] Create `infra/.env.example` with exactly `DB_URL`, `JWT_SECRET`, `CRED_KEY`, `MP_CLIENT_ID`, `MP_CLIENT_SECRET`, `MP_WEBHOOK_SECRET`, `MP_NOTIFICATION_URL`, `MP_OAUTH_REDIRECT_URI`, `BREVO_KEY`, `DISCORD_WEBHOOK`, `CORS_ORIGINS`
+- [x] T008 [P] Create `infra/docker-compose.yml` (app + caddy) and `infra/Caddyfile` (`api.<domínio>` → `app:8080`, automatic HTTPS)
+- [x] T009 [P] Create `infra/scripts/deploy.sh` and `infra/scripts/seed-concierge.sh` skeletons (org, event, lots, users, split credentials)
+- [x] T010 [P] Create `.github/workflows/backend-ci.yml` (`mvn verify`), `.github/workflows/backend-deploy.yml` (tests → buildx `linux/arm64` → GHCR → OCI compose) and `.github/workflows/frontend-ci.yml` (typecheck, Vitest, Astro build)
+- [x] T011 [P] Create `docs/sandbox-checklist.md` and `docs/runbook-evento.md` skeletons with R1 and contingency sections
+- [ ] T012 [P] Execute the R1 Sandbox checklist from `research.md` and record evidence in `docs/sandbox-checklist.md` **before** any Mercado Pago adapter code (OAuth, `application_fee`, external-bank payment, D+0, `fee_details`, `x-signature`, idempotency, refund) ⏳ PENDENTE — validação manual externa no Sandbox do Mercado Pago (R1); ver `docs/sandbox-checklist.md` (seções 1–4). Deixada aberta intencionalmente.
+- [x] T013 [P] Create test support in `backend/src/test/java/br/com/fasttique/support/`: `PostgresContainerSupport.java` (PostgreSQL 16), `WireMockMercadoPago.java`, `WireMockBrevo.java`, `Fixtures.java`
 
 ---
 

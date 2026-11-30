@@ -56,9 +56,11 @@ app:
     notification-url: ${MP_NOTIFICATION_URL:}
     oauth-redirect-uri: ${MP_OAUTH_REDIRECT_URI:}
   brevo:
+    base-url: ${BREVO_BASE_URL:https://api.brevo.com}
     api-key: ${BREVO_KEY:}
     from-email: ${BREVO_FROM_EMAIL:ingressos@fasttique.com.br}
     from-name: ${BREVO_FROM_NAME:FastTique Ingressos}
+  frontend-url: ${FRONTEND_URL:http://localhost:4321}
   ops:
     discord-webhook: ${DISCORD_WEBHOOK:}
   cors:

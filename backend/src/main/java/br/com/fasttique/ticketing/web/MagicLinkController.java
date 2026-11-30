@@ -49,20 +49,20 @@ public class MagicLinkController {
     @GetMapping("/{accessToken}/pdf")
     public ResponseEntity<byte[]> download(@PathVariable String accessToken) {
         Optional<Order> order = orderRepository.findByAccessToken(accessToken);
-        byte[] pdf = order.isPresent() ? orderPdf(order.get()) : ticketPdf(accessToken);
+        RenderedPdf rendered = order.isPresent() ? orderPdf(order.get()) : ticketPdf(accessToken);
 
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment()
-                                .filename("ingresso-fasttique.pdf")
+                                .filename("ingresso-" + rendered.eventSlug() + ".pdf")
                                 .build()
                                 .toString())
                 .cacheControl(CacheControl.noStore().cachePrivate())
-                .body(pdf);
+                .body(rendered.bytes());
     }
 
-    private byte[] orderPdf(Order order) {
+    private RenderedPdf orderPdf(Order order) {
         if (order.getStatus() != OrderStatus.PAID) {
             throw DomainException.invalidState("O PDF só está disponível para pedidos pagos.");
         }
@@ -74,14 +74,19 @@ public class MagicLinkController {
         List<TicketPdfRenderer.TicketPage> pages = tickets.stream()
                 .map(this::toPage)
                 .toList();
-        return pdfRenderer.render(toBook(event, order.getBuyerName(), pages));
+        return new RenderedPdf(event.getSlug(),
+                pdfRenderer.render(toBook(event, order.getBuyerName(), pages)));
     }
 
-    private byte[] ticketPdf(String accessToken) {
+    private RenderedPdf ticketPdf(String accessToken) {
         Ticket ticket = ticketRepository.findByAccessToken(accessToken)
                 .orElseThrow(DomainException::orderNotFound);
         Event event = loadEvent(ticket.getEventId());
-        return pdfRenderer.render(toBook(event, ticket.getHolderName(), List.of(toPage(ticket))));
+        return new RenderedPdf(event.getSlug(),
+                pdfRenderer.render(toBook(event, ticket.getHolderName(), List.of(toPage(ticket)))));
+    }
+
+    private record RenderedPdf(String eventSlug, byte[] bytes) {
     }
 
     private Event loadEvent(java.util.UUID eventId) {

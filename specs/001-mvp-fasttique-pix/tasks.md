@@ -131,32 +131,32 @@ Monorepo web app: `backend/src/`, `backend/src/test/`, `frontend/src/`, `fronten
 
 ### Tests for User Story 2
 
-- [ ] T065 [P] [US2] `backend/src/test/java/br/com/fasttique/payment/MercadoPagoSignatureTest.java`: `x-signature` HMAC-SHA256 manifest `id:{data.id};request-id:{x-request-id};ts:{ts};`, constant-time comparison
-- [ ] T066 [P] [US2] `backend/src/test/java/br/com/fasttique/payment/WebhookIdempotencyIT.java`: duplicate/concurrent deliveries → 1 `PAID`, N unique tickets, 1 e-mail, 1 `webhook_logs` row per delivery
-- [ ] T067 [P] [US2] `backend/src/test/java/br/com/fasttique/payment/LatePaymentIT.java`: payment after expiration → `PAID_LATE`, stock unchanged, log `MANUAL_REVIEW`
-- [ ] T068 [P] [US2] `backend/src/test/java/br/com/fasttique/ticketing/TicketIssuanceIT.java`: `quantity` tickets with `ticket_index` 1..N, unique `qr_token`, second emission blocked by `ux_ticket_order_index`
-- [ ] T069 [P] [US2] `backend/src/test/java/br/com/fasttique/ticketing/TicketPdfRendererTest.java`: one page per ticket, event/holder/QR present, valid PDF bytes
-- [ ] T070 [P] [US2] `backend/src/test/java/br/com/fasttique/notification/EmailDeliveryIT.java`: WireMock Brevo, 3 attempts, `email_status` transitions, failure does not block the Magic Link
-- [ ] T071 [P] [US2] `backend/src/test/java/br/com/fasttique/ticketing/MagicLinkIT.java`: order token and courtesy token resolution; 404 unknown; 409 PDF for unpaid order
-- [ ] T072 [P] [US2] `backend/src/test/java/br/com/fasttique/payment/RefundWebhookIT.java`: `refunded|charged_back` → order `REFUNDED`, `VALID` tickets → `CANCELLED`, alert when any `CHECKED_IN`
+- [x] T065 [P] [US2] `backend/src/test/java/br/com/fasttique/payment/MercadoPagoSignatureTest.java`: `x-signature` HMAC-SHA256 manifest `id:{data.id};request-id:{x-request-id};ts:{ts};`, constant-time comparison
+- [x] T066 [P] [US2] `backend/src/test/java/br/com/fasttique/payment/WebhookIdempotencyIT.java`: duplicate/concurrent deliveries → 1 `PAID`, N unique tickets, 1 e-mail, 1 `webhook_logs` row per delivery
+- [x] T067 [P] [US2] `backend/src/test/java/br/com/fasttique/payment/LatePaymentIT.java`: payment after expiration → `PAID_LATE`, stock unchanged, log `MANUAL_REVIEW`
+- [x] T068 [P] [US2] `backend/src/test/java/br/com/fasttique/ticketing/TicketIssuanceIT.java`: `quantity` tickets with `ticket_index` 1..N, unique `qr_token`, second emission blocked by `ux_ticket_order_index`
+- [x] T069 [P] [US2] `backend/src/test/java/br/com/fasttique/ticketing/TicketPdfRendererTest.java`: one page per ticket, event/holder/QR present, valid PDF bytes
+- [x] T070 [P] [US2] `backend/src/test/java/br/com/fasttique/notification/EmailDeliveryIT.java`: WireMock Brevo, 3 attempts, `email_status` transitions, failure does not block the Magic Link
+- [x] T071 [P] [US2] `backend/src/test/java/br/com/fasttique/ticketing/MagicLinkIT.java`: order token and courtesy token resolution; 404 unknown; 409 PDF for unpaid order
+- [x] T072 [P] [US2] `backend/src/test/java/br/com/fasttique/payment/RefundWebhookIT.java`: `refunded|charged_back` → order `REFUNDED`, `VALID` tickets → `CANCELLED`, alert when any `CHECKED_IN`
 
 ### Implementation for User Story 2
 
-- [ ] T073 [US2] Implement `backend/src/main/java/br/com/fasttique/payment/mercadopago/MercadoPagoWebhookVerifier.java` (raw body, `x-signature`, `x-request-id`, `MP_WEBHOOK_SECRET`)
-- [ ] T074 [US2] Implement `backend/src/main/java/br/com/fasttique/payment/webhook/WebhookIngestionService.java`: read raw body (≤ 64 KB), verify signature, persist `webhook_logs` **before** business logic (also for invalid signatures), `REJECTED_SIGNATURE` + 401 `WEBHOOK_SIGNATURE_INVALID`
-- [ ] T075 [US2] Implement `backend/src/main/java/br/com/fasttique/ticketing/service/TicketIssuanceService.java`: issue `quantity` tickets with `ticket_index` 1..N and `qr_token` from `TokenGenerator` (32 bytes base64url); rely on `ux_ticket_order_index` for idempotency
-- [ ] T076 [US2] Implement `backend/src/main/java/br/com/fasttique/payment/webhook/PaymentConfirmationService.java`: lock order, `ALREADY_PROCESSED` idempotency, `AMOUNT_MISMATCH` (mapped to API `PAYMENT_AMOUNT_MISMATCH`), `PENDING_PAYMENT → PAID` with gateway fee/net, `EXPIRED|CANCELLED → PAID_LATE` without tickets, `refunded|charged_back → REFUNDED` + cancel `VALID` tickets
-- [ ] T077 [US2] Implement `backend/src/main/java/br/com/fasttique/payment/webhook/WebhookController.java` (`POST /api/v1/webhooks/{provider}`; 200 `PROCESSED|DUPLICATE|IGNORED|MANUAL_REVIEW`, 401, 429, 500 `FAILED`)
-- [ ] T078 [US2] Extend `backend/src/main/java/br/com/fasttique/sales/web/PublicOrderController.java` status response: when `PAID`, return `tickets[]` and `pdfUrl`; resolve courtesy ticket tokens (`kind: COURTESY`); mask buyer e-mail (`m***@exemplo.com`)
-- [ ] T079 [US2] Implement `backend/src/main/java/br/com/fasttique/ticketing/pdf/TicketPdfRenderer.java` (OpenPDF + ZXing in memory, one page per ticket)
-- [ ] T080 [US2] Implement `backend/src/main/java/br/com/fasttique/notification/BrevoEmailClient.java` (`RestClient`, 3 attempts, timeout, `BREVO_KEY`)
-- [ ] T081 [US2] Implement `backend/src/main/java/br/com/fasttique/notification/TransactionalEmailService.java`: send order PDF after commit, update `email_status`, `email_attempts`, `email_last_error`, `email_sent_at`
-- [ ] T082 [US2] Implement `backend/src/main/java/br/com/fasttique/ticketing/web/MagicLinkController.java`: `GET /api/v1/public/orders/{accessToken}/pdf` (`application/pdf`, 409 `INVALID_STATE` if unpaid, 404 unknown)
-- [ ] T083 [US2] Create `frontend/src/pages/ingresso/index.astro` (token from `location.pathname`, noindex)
-- [ ] T084 [US2] Implement `frontend/src/components/ticket/TicketView.tsx` (event data, holder, QR per ticket, PDF download, `PAID_LATE` message)
-- [ ] T085 [US2] Implement `frontend/src/components/ticket/WhatsAppShareButton.tsx` (`https://wa.me/?text=` + encoded Magic Link, manual share only)
-- [ ] T086 [US2] Add `frontend/tests/e2e/ingresso.spec.ts` Playwright mobile smoke (Magic Link, 2 QR codes, PDF link, WhatsApp link)
-- [ ] T087 [US2] Add email retry/status observability in `backend/src/main/java/br/com/fasttique/notification/TransactionalEmailService.java` using `ix_orders_email_failed`; expose the status via `backend/src/main/java/br/com/fasttique/sales/repository/OrderRepository.java` for the US3 contingency list (T101)
+- [x] T073 [US2] Implement `backend/src/main/java/br/com/fasttique/payment/mercadopago/MercadoPagoWebhookVerifier.java` (raw body, `x-signature`, `x-request-id`, `MP_WEBHOOK_SECRET`)
+- [x] T074 [US2] Implement `backend/src/main/java/br/com/fasttique/payment/webhook/WebhookIngestionService.java`: read raw body (≤ 64 KB), verify signature, persist `webhook_logs` **before** business logic (also for invalid signatures), `REJECTED_SIGNATURE` + 401 `WEBHOOK_SIGNATURE_INVALID`
+- [x] T075 [US2] Implement `backend/src/main/java/br/com/fasttique/ticketing/service/TicketIssuanceService.java`: issue `quantity` tickets with `ticket_index` 1..N and `qr_token` from `TokenGenerator` (32 bytes base64url); rely on `ux_ticket_order_index` for idempotency
+- [x] T076 [US2] Implement `backend/src/main/java/br/com/fasttique/payment/webhook/PaymentConfirmationService.java`: lock order, `ALREADY_PROCESSED` idempotency, `AMOUNT_MISMATCH` (mapped to API `PAYMENT_AMOUNT_MISMATCH`), `PENDING_PAYMENT → PAID` with gateway fee/net, `EXPIRED|CANCELLED → PAID_LATE` without tickets, `refunded|charged_back → REFUNDED` + cancel `VALID` tickets
+- [x] T077 [US2] Implement `backend/src/main/java/br/com/fasttique/payment/webhook/WebhookController.java` (`POST /api/v1/webhooks/{provider}`; 200 `PROCESSED|DUPLICATE|IGNORED|MANUAL_REVIEW`, 401, 429, 500 `FAILED`)
+- [x] T078 [US2] Extend `backend/src/main/java/br/com/fasttique/sales/web/PublicOrderController.java` status response: when `PAID`, return `tickets[]` and `pdfUrl`; resolve courtesy ticket tokens (`kind: COURTESY`); mask buyer e-mail (`m***@exemplo.com`)
+- [x] T079 [US2] Implement `backend/src/main/java/br/com/fasttique/ticketing/pdf/TicketPdfRenderer.java` (OpenPDF + ZXing in memory, one page per ticket)
+- [x] T080 [US2] Implement `backend/src/main/java/br/com/fasttique/notification/BrevoEmailClient.java` (`RestClient`, 3 attempts, timeout, `BREVO_KEY`)
+- [x] T081 [US2] Implement `backend/src/main/java/br/com/fasttique/notification/TransactionalEmailService.java`: send order PDF after commit, update `email_status`, `email_attempts`, `email_last_error`, `email_sent_at`
+- [x] T082 [US2] Implement `backend/src/main/java/br/com/fasttique/ticketing/web/MagicLinkController.java`: `GET /api/v1/public/orders/{accessToken}/pdf` (`application/pdf`, 409 `INVALID_STATE` if unpaid, 404 unknown)
+- [x] T083 [US2] Create `frontend/src/pages/ingresso/index.astro` (token from `location.pathname`, noindex)
+- [x] T084 [US2] Implement `frontend/src/components/ticket/TicketView.tsx` (event data, holder, QR per ticket, PDF download, `PAID_LATE` message)
+- [x] T085 [US2] Implement `frontend/src/components/ticket/WhatsAppShareButton.tsx` (`https://wa.me/?text=` + encoded Magic Link, manual share only)
+- [x] T086 [US2] Add `frontend/tests/e2e/ingresso.spec.ts` Playwright mobile smoke (Magic Link, 2 QR codes, PDF link, WhatsApp link)
+- [x] T087 [US2] Add email retry/status observability in `backend/src/main/java/br/com/fasttique/notification/TransactionalEmailService.java` using `ix_orders_email_failed`; expose the status via `backend/src/main/java/br/com/fasttique/sales/repository/OrderRepository.java` for the US3 contingency list (T101)
 
 **Checkpoint**: US2 completes payment confirmation and ticket delivery; US1 checkout now reaches `PAID` with tickets.
 

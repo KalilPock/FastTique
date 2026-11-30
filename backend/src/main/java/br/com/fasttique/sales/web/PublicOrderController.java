@@ -130,7 +130,7 @@ public class PublicOrderController {
                 ? ticketRepository.findByOrderIdOrderByTicketIndexAsc(order.getId()).stream()
                         .map(this::toTicketItem)
                         .toList()
-                : null;
+                : (order.getStatus() == OrderStatus.PAID_LATE ? List.of() : null);
 
         EventSummary eventSummary = paid
                 ? new EventSummary(event.getSlug(), event.getTitle(), event.getStartsAt(),

@@ -1,0 +1,19 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TicketView from '../../components/ticket/TicketView';
+
+export function getStaticPaths() {
+  const configured = (import.meta.env.PUBLIC_MAGIC_TOKENS as string | undefined)
+    ?.split(',')
+    .map((token) => token.trim())
+    .filter(Boolean);
+  const tokens = configured && configured.length > 0 ? configured : ['magic-token-teste'];
+  return tokens.map((token) => ({ params: { token } }));
+}
+
+const token = Astro.params.token ?? '';
+---
+
+<BaseLayout title="Meus ingressos — FastTique" noindex>
+  <TicketView initialToken={token} client:load />
+</BaseLayout>

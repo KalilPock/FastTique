@@ -119,6 +119,14 @@ public class MockPixGateway implements PaymentGatewayPort {
         }
     }
 
+    /** Marks a mock payment as refunded (used by sandbox/test flows). */
+    public void refund(String gatewayPaymentId) {
+        MockPayment payment = payments.get(gatewayPaymentId);
+        if (payment != null) {
+            payment.status = "refunded";
+        }
+    }
+
     public String sign(String rawBody) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");

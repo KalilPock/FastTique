@@ -4,6 +4,7 @@ import { formatBRL } from '../../lib/money';
 import { formatEventDate, type PublicOrder, type TicketItem } from '../../lib/public';
 import QrCode from '../public/QrCode';
 import { useOrderPolling } from '../public/useOrderPolling';
+import WhatsAppShareButton from './WhatsAppShareButton';
 
 interface Props {
   initialToken?: string;
@@ -34,10 +35,13 @@ export default function TicketView({ initialToken }: Props) {
     if (initialToken) {
       return;
     }
-    const fromUrl = new URLSearchParams(window.location.search).get('token');
-    if (fromUrl) {
-      setToken(fromUrl.trim());
-      setInput(fromUrl.trim());
+    const pathMatch = window.location.pathname.match(/^\/ingresso\/([^/]+)\/?$/);
+    const fromPath = pathMatch && pathMatch[1] !== 'index.html' ? decodeURIComponent(pathMatch[1]) : null;
+    const fromQuery = new URLSearchParams(window.location.search).get('token');
+    const resolved = (fromPath ?? fromQuery)?.trim();
+    if (resolved) {
+      setToken(resolved);
+      setInput(resolved);
     }
   }, [initialToken]);
 
@@ -121,8 +125,7 @@ function OrderContent({ order, token }: { order: PublicOrder; token: string }) {
   const event = order.event;
   const shareUrl = typeof window === 'undefined'
     ? ''
-    : `${window.location.origin}/ingresso/?token=${encodeURIComponent(token)}`;
-  const shareText = `Meus ingressos para ${event.title}${event.startsAt ? ` em ${formatEventDate(event.startsAt)}` : ''}: ${shareUrl}`;
+    : `${window.location.origin}/ingresso/${encodeURIComponent(token)}`;
 
   return (
     <div className="space-y-5">
@@ -178,14 +181,7 @@ function OrderContent({ order, token }: { order: PublicOrder; token: string }) {
               </a>
             )}
             {shareUrl && (
-              <a
-                href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
-                target="_blank"
-                rel="noreferrer"
-                className="block w-full rounded-card border border-brand-600 px-4 py-3 text-center text-base font-semibold text-brand-700"
-              >
-                Compartilhar no WhatsApp
-              </a>
+              <WhatsAppShareButton eventTitle={event.title} shareUrl={shareUrl} />
             )}
           </div>
         </>

@@ -1,6 +1,7 @@
 package br.com.fasttique.payment.webhook;
 
 import br.com.fasttique.common.error.DomainException;
+import br.com.fasttique.notification.TransactionalEmailService;
 import br.com.fasttique.ops.ErrorAlertNotifier;
 import br.com.fasttique.payment.port.GatewayPayment;
 import br.com.fasttique.sales.domain.Order;
@@ -28,15 +29,18 @@ public class PaymentConfirmationService {
     private final OrderRepository orderRepository;
     private final TicketRepository ticketRepository;
     private final TicketIssuanceService ticketIssuanceService;
+    private final TransactionalEmailService transactionalEmailService;
     private final ErrorAlertNotifier alertNotifier;
 
     public PaymentConfirmationService(OrderRepository orderRepository,
                                       TicketRepository ticketRepository,
                                       TicketIssuanceService ticketIssuanceService,
+                                      TransactionalEmailService transactionalEmailService,
                                       ErrorAlertNotifier alertNotifier) {
         this.orderRepository = orderRepository;
         this.ticketRepository = ticketRepository;
         this.ticketIssuanceService = ticketIssuanceService;
+        this.transactionalEmailService = transactionalEmailService;
         this.alertNotifier = alertNotifier;
     }
 
@@ -50,7 +54,19 @@ public class PaymentConfirmationService {
                 || order.getStatus() == OrderStatus.REFUNDED) {
             return ConfirmationResult.ALREADY_PROCESSED;
         }
+        if (payment.externalReference() != null
+                && !payment.externalReference().isBlank()
+                && !payment.externalReference().equals(orderId.toString())) {
+            alertNotifier.notifyError("webhook-reference-mismatch",
+                    "external_reference divergente no pedido " + orderId
+                            + ": recebido " + payment.externalReference());
+            return ConfirmationResult.AMOUNT_MISMATCH;
+        }
         if (payment.amountCents() != order.getTotalChargedCents()) {
+            alertNotifier.notifyError("webhook-amount-mismatch",
+                    "Valor pago divergente no pedido " + orderId
+                            + ": esperado " + order.getTotalChargedCents()
+                            + ", recebido " + payment.amountCents());
             return ConfirmationResult.AMOUNT_MISMATCH;
         }
 
@@ -58,13 +74,17 @@ public class PaymentConfirmationService {
             markPaid(order, payment);
             orderRepository.save(order);
             ticketIssuanceService.issueForOrder(order);
+            transactionalEmailService.scheduleOrderTicketsEmail(order.getId());
             return ConfirmationResult.PAID;
         }
 
         if (order.getStatus() == OrderStatus.EXPIRED || order.getStatus() == OrderStatus.CANCELLED) {
+            OrderStatus previous = order.getStatus();
             markPaid(order, payment);
             order.setStatus(OrderStatus.PAID_LATE);
             orderRepository.save(order);
+            alertNotifier.notifyError("paid-late",
+                    "Pagamento tardio recebido para pedido " + orderId + " (status anterior: " + previous + ")");
             return ConfirmationResult.PAID_LATE;
         }
 

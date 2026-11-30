@@ -1,6 +1,7 @@
 package br.com.fasttique.sales.repository;
 
 import br.com.fasttique.payment.port.GatewayProvider;
+import br.com.fasttique.sales.domain.EmailStatus;
 import br.com.fasttique.sales.domain.Order;
 import br.com.fasttique.sales.domain.OrderStatus;
 import jakarta.persistence.LockModeType;
@@ -23,6 +24,10 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     Optional<Order> findByGatewayAndGatewayPaymentId(GatewayProvider gateway, String gatewayPaymentId);
 
     List<Order> findByEventIdAndStatus(UUID eventId, OrderStatus status);
+
+    List<Order> findByEventIdAndEmailStatusOrderByCreatedAtDesc(UUID eventId, EmailStatus emailStatus);
+
+    long countByEventIdAndEmailStatus(UUID eventId, EmailStatus emailStatus);
 
     long countByEventIdAndBuyerCpfAndStatus(UUID eventId, String buyerCpf, OrderStatus status);
 

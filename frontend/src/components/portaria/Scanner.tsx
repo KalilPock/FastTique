@@ -25,15 +25,19 @@ export default function Scanner({ onScan, disabled }: Props) {
         if (!active || !videoRef.current) {
           return;
         }
-        scanner = new QrScanner(videoRef.current, (result: unknown) => {
-          const value =
-            typeof result === 'string'
-              ? result
-              : (result as { data?: string })?.data ?? '';
-          if (value) {
-            onScan(value);
-          }
-        });
+        scanner = new QrScanner(
+          videoRef.current,
+          (result: unknown) => {
+            const value =
+              typeof result === 'string'
+                ? result
+                : (result as { data?: string })?.data ?? '';
+            if (value) {
+              onScan(value);
+            }
+          },
+          { preferredCamera: 'environment' },
+        );
         await scanner.start();
       } catch (cause) {
         setError('Câmera indisponível. Use a digitação manual.');

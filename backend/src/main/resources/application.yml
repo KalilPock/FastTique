@@ -25,7 +25,7 @@ spring:
       enabled: true
 
 server:
-  port: ${SERVER_PORT:8081}
+  port: ${SERVER_PORT:8080}
   forward-headers-strategy: framework
 
 management:
@@ -41,7 +41,7 @@ management:
 
 app:
   security:
-    jwt-secret: ${JWT_SECRET:dev-only-jwt-secret-change-me-at-least-32-bytes}
+    jwt-secret: ${JWT_SECRET}
     jwt-ttl: PT12H
   crypto:
     credential-key: ${CRED_KEY:dev-only-credential-key-change-me}

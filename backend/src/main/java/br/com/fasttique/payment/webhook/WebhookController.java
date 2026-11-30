@@ -4,10 +4,11 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Enumeration;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -28,8 +29,9 @@ public class WebhookController {
 
     @PostMapping("/{provider}")
     public ResponseEntity<Map<String, String>> receive(@PathVariable String provider,
-                                                       @RequestBody(required = false) String rawBody,
-                                                       HttpServletRequest request) {
+                                                       HttpServletRequest request) throws IOException {
+        String rawBody = new String(request.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+
         Map<String, String> headers = new LinkedHashMap<>();
         Enumeration<String> names = request.getHeaderNames();
         while (names != null && names.hasMoreElements()) {

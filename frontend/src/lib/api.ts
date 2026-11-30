@@ -9,7 +9,9 @@
 const DEFAULT_BASE_URL = 'http://localhost:8081/api/v1';
 
 export const API_BASE_URL: string = (
-  (import.meta.env.PUBLIC_API_BASE_URL as string | undefined) ?? DEFAULT_BASE_URL
+  (import.meta.env.PUBLIC_API_URL as string | undefined) ||
+  (import.meta.env.PUBLIC_API_BASE_URL as string | undefined) ||
+  DEFAULT_BASE_URL
 ).replace(/\/$/, '');
 
 export interface ApiProblem {

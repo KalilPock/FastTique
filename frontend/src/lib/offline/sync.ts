@@ -23,7 +23,12 @@ export async function syncOfflineQueue(
     });
     lastOutcome = outcome;
     onProgress?.(outcome);
-    await clearQueue(eventId, chunk.map((item) => item.clientEventId));
+    const confirmedIds = (outcome.results ?? [])
+      .filter((result) => result.outcome === 'APPLIED' || result.outcome === 'REPLAYED')
+      .map((result) => result.clientEventId);
+    if (confirmedIds.length > 0) {
+      await clearQueue(eventId, confirmedIds);
+    }
   }
 
   // Refresh snapshot after a successful sync when possible.

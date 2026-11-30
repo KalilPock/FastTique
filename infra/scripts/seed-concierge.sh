@@ -1,48 +1,56 @@
 #!/usr/bin/env bash
 # Concierge onboarding skeleton for the pilot (Festival Favo Sonoro).
-# Creates the organization, event, ticket lots, users and split credentials.
-# Requires DB_URL exported (see infra/.env.example) and a psql 16 client.
 set -euo pipefail
 
 : "${DB_URL:?DB_URL must be exported}"
 
-if [[ -z "${ORGANIZER_EMAIL:-}" || -z "${ORGANIZER_PASSWORD_HASH:-}" ]]; then
-  echo "warning: ORGANIZER_EMAIL / ORGANIZER_PASSWORD_HASH not set; using placeholders" >&2
-fi
-
-ORGANIZER_EMAIL="${ORGANIZER_EMAIL:-produtor@favo-sonoro.test}"
-ORGANIZER_PASSWORD_HASH="${ORGANIZER_PASSWORD_HASH:-CHANGE_ME_BCRYPT_HASH}"
+ORGANIZER_EMAIL="${ORGANIZER_EMAIL:-organizador@favo-sonoro.test}"
+GATE_EMAIL="${GATE_EMAIL:-portaria@favo-sonoro.test}"
+ORGANIZER_PASSWORD="${ORGANIZER_PASSWORD:-FastTique!2026}"
+GATE_PASSWORD="${GATE_PASSWORD:-FastTique!2026}"
 EVENT_SLUG="${EVENT_SLUG:-favo-sonoro}"
+PASSWORD_HASH='$2a$10$i7CI4.jt93i/mXaYUAwq6.0L0UGKPDbhoGVKIH7GZHC6xtWmmkpja'
 
-echo "==> Seeding concierge data for event '${EVENT_SLUG}'"
-
-# NOTE: table/column names follow specs/001-mvp-fasttique-pix/data-model.md.
-# The statements below are intentionally idempotent and must be reviewed once
-# the Phase 2 migrations (V1__schema.sql) are implemented.
 psql "${DB_URL}" -v ON_ERROR_STOP=1 <<SQL
 BEGIN;
 
-INSERT INTO organizations (name, document, document_type, fee_percent_bps, fee_pass_to_buyer)
-VALUES ('Favo Sonoro Produções', '00000000000000', 'CNPJ', 500, false)
+INSERT INTO organizations (name, document_type, document_number, contact_email)
+VALUES ('Favo Sonoro Produções', 'CNPJ', '00000000000000', 'contato@favo-sonoro.test')
 ON CONFLICT DO NOTHING;
 
-INSERT INTO users (organization_id, name, email, password_hash, role)
-SELECT id, 'Produtor Favo Sonoro', '${ORGANIZER_EMAIL}', '${ORGANIZER_PASSWORD_HASH}', 'ORGANIZER'
+INSERT INTO users (organization_id, display_name, email, password_hash, role)
+SELECT id, 'Produtor Favo Sonoro', '${ORGANIZER_EMAIL}', '${PASSWORD_HASH}', 'ORGANIZER'
 FROM organizations
 WHERE name = 'Favo Sonoro Produções'
-ON CONFLICT DO NOTHING;
+ON CONFLICT (lower(email)) DO NOTHING;
 
-INSERT INTO events (organization_id, name, slug, venue, starts_at, status, max_tickets_per_order, hold_seconds)
-SELECT id, 'Festival Favo Sonoro', '${EVENT_SLUG}', 'Paranaguá - PR', now() + interval '60 days', 'PUBLISHED', 6, 600
+INSERT INTO users (organization_id, display_name, email, password_hash, role)
+SELECT id, 'Portaria Favo Sonoro', '${GATE_EMAIL}', '${PASSWORD_HASH}', 'DOOR_OPERATOR'
 FROM organizations
 WHERE name = 'Favo Sonoro Produções'
-ON CONFLICT DO NOTHING;
+ON CONFLICT (lower(email)) DO NOTHING;
 
--- TODO(T009/T019): insert ticket lots and encrypted split credentials
--- (organizer Mercado Pago OAuth access/refresh tokens) once the schema and
--- CredentialCipher are available.
+INSERT INTO events (organization_id, title, slug, venue_name, city, starts_at, status, max_tickets_per_order, hold_seconds)
+SELECT id, 'Festival Favo Sonoro', '${EVENT_SLUG}', 'Paranaguá - PR', 'Paranaguá', now() + interval '60 days', 'PUBLISHED', 6, 600
+FROM organizations
+WHERE name = 'Favo Sonoro Produções'
+ON CONFLICT (slug) DO NOTHING;
+
+INSERT INTO ticket_lots (organization_id, event_id, name, sequence_order, price_cents, capacity, available_stock)
+SELECT o.id, e.id, 'Lote 1', 1, 5000, 200, 200
+FROM organizations o JOIN events e ON e.organization_id = o.id
+WHERE o.name = 'Favo Sonoro Produções' AND e.slug = '${EVENT_SLUG}'
+ON CONFLICT (event_id, sequence_order) DO NOTHING;
+
+INSERT INTO ticket_lots (organization_id, event_id, name, sequence_order, price_cents, capacity, available_stock)
+SELECT o.id, e.id, 'Lote 2', 2, 6000, 200, 200
+FROM organizations o JOIN events e ON e.organization_id = o.id
+WHERE o.name = 'Favo Sonoro Produções' AND e.slug = '${EVENT_SLUG}'
+ON CONFLICT (event_id, sequence_order) DO NOTHING;
 
 COMMIT;
 SQL
 
-echo "==> Concierge seed finished (review placeholders before production)"
+echo "==> Seed finished"
+echo "Organizador: ${ORGANIZER_EMAIL} / ${ORGANIZER_PASSWORD}"
+echo "Portaria:    ${GATE_EMAIL} / ${GATE_PASSWORD}"

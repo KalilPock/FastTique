@@ -57,7 +57,7 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: backend
-          file: backend/Dockerfile
+          file: Dockerfile
           platforms: linux/arm64
           push: true
           tags: |

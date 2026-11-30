@@ -1,0 +1,129 @@
+package br.com.fasttique.payment.mercadopago;
+
+import br.com.fasttique.common.util.MoneyFormat;
+import br.com.fasttique.payment.port.CreatePixChargeCommand;
+import br.com.fasttique.payment.port.GatewayPayment;
+import br.com.fasttique.payment.port.GatewayProvider;
+import br.com.fasttique.payment.port.PaymentGatewayPort;
+import br.com.fasttique.payment.port.PixCharge;
+import br.com.fasttique.payment.port.WebhookVerification;
+import com.fasterxml.jackson.databind.JsonNode;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Component;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Mercado Pago Pix adapter with marketplace split ({@code application_fee}).
+ * Activated only with {@code app.payment.mode=mercadopago}; the R1 sandbox
+ * checklist (T012) must be green before enabling it with real money.
+ */
+@Component
+@ConditionalOnProperty(name = "app.payment.mode", havingValue = "mercadopago")
+public class MercadoPagoGateway implements PaymentGatewayPort {
+
+    private final MercadoPagoClient client;
+    private final MercadoPagoWebhookVerifier webhookVerifier;
+    private final String notificationUrl;
+
+    public MercadoPagoGateway(MercadoPagoClient client,
+                              MercadoPagoWebhookVerifier webhookVerifier,
+                              @Value("${app.mercado-pago.notification-url:}") String notificationUrl) {
+        this.client = client;
+        this.webhookVerifier = webhookVerifier;
+        this.notificationUrl = notificationUrl;
+    }
+
+    @Override
+    public GatewayProvider provider() {
+        return GatewayProvider.MERCADO_PAGO;
+    }
+
+    @Override
+    public PixCharge createPixCharge(CreatePixChargeCommand command) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("transaction_amount", MoneyFormat.toDecimal(command.totalChargedCents()));
+        body.put("description", command.description());
+        body.put("payment_method_id", "pix");
+        body.put("external_reference", command.orderId().toString());
+        body.put("date_of_expiration", command.expiresAt().toString());
+        if (command.platformFeeCents() > 0) {
+            body.put("application_fee", MoneyFormat.toDecimal(command.platformFeeCents()));
+        }
+        if (notificationUrl != null && !notificationUrl.isBlank()) {
+            body.put("notification_url", notificationUrl);
+        }
+        body.put("payer", payer(command));
+
+        JsonNode response = client.createPayment(command.organizerAccessToken(), body);
+        String paymentId = response.path("id").asText();
+        String copyPaste = response.path("point_of_interaction")
+                .path("transaction_data").path("qr_code").asText(null);
+        String status = response.path("status").asText("pending");
+        Instant expiresAt = command.expiresAt();
+        String responseExpiration = response.path("date_of_expiration").asText(null);
+        if (responseExpiration != null && !responseExpiration.isBlank()) {
+            expiresAt = Instant.parse(responseExpiration);
+        }
+        return new PixCharge(paymentId, copyPaste, expiresAt, status);
+    }
+
+    @Override
+    public GatewayPayment fetchPayment(String gatewayPaymentId, String organizerAccessToken) {
+        JsonNode response = client.getPayment(organizerAccessToken, gatewayPaymentId);
+        int amountCents = MoneyFormat.fromDecimal(
+                response.path("transaction_amount").decimalValue());
+        Integer gatewayFee = sumFeeDetails(response.path("fee_details"));
+        String approvedAt = response.path("date_approved").asText(null);
+        return new GatewayPayment(
+                response.path("id").asText(gatewayPaymentId),
+                response.path("external_reference").asText(null),
+                response.path("status").asText("pending"),
+                amountCents,
+                gatewayFee,
+                approvedAt == null || approvedAt.isBlank() ? null : Instant.parse(approvedAt));
+    }
+
+    @Override
+    public WebhookVerification verifyWebhook(String rawBody,
+                                             Map<String, String> headers,
+                                             Map<String, String> queryParams) {
+        return webhookVerifier.verify(rawBody, headers, queryParams);
+    }
+
+    private Map<String, Object> payer(CreatePixChargeCommand command) {
+        Map<String, Object> payer = new LinkedHashMap<>();
+        payer.put("email", command.payerEmail());
+        String name = command.payerName() == null ? "" : command.payerName().trim();
+        int split = name.indexOf(' ');
+        payer.put("first_name", split > 0 ? name.substring(0, split) : name);
+        if (split > 0) {
+            payer.put("last_name", name.substring(split + 1));
+        }
+        Map<String, Object> identification = new LinkedHashMap<>();
+        identification.put("type", "CPF");
+        identification.put("number", command.payerCpf());
+        payer.put("identification", identification);
+        return payer;
+    }
+
+    private Integer sumFeeDetails(JsonNode feeDetails) {
+        if (!feeDetails.isArray()) {
+            return null;
+        }
+        int total = 0;
+        List<Integer> values = new ArrayList<>();
+        for (JsonNode detail : feeDetails) {
+            values.add(MoneyFormat.fromDecimal(detail.path("amount").decimalValue()));
+        }
+        for (Integer value : values) {
+            total += value;
+        }
+        return total;
+    }
+}

@@ -20,4 +20,12 @@ public final class TokenGenerator {
         RANDOM.nextBytes(bytes);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
+
+    /**
+     * UUIDv4 opaque token. Accepted by Constitution Principle IV for QR/entry
+     * tokens and used for ticket QR codes in the MVP.
+     */
+    public static String newUuid() {
+        return java.util.UUID.randomUUID().toString();
+    }
 }

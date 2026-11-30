@@ -37,6 +37,7 @@ public class WebhookLog {
     @Column(nullable = false, updatable = false)
     private Instant receivedAt;
 
+    @JdbcTypeCode(SqlTypes.INET)
     @Column(columnDefinition = "inet")
     private String sourceIp;
 

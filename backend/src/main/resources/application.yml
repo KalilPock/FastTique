@@ -45,7 +45,11 @@ app:
     jwt-ttl: PT12H
   crypto:
     credential-key: ${CRED_KEY:dev-only-credential-key-change-me}
+  payment:
+    mode: ${PAYMENT_MODE:mock}
+    mock-webhook-secret: ${MOCK_WEBHOOK_SECRET:dev-mock-webhook-secret}
   mercado-pago:
+    base-url: ${MP_BASE_URL:https://api.mercadopago.com}
     client-id: ${MP_CLIENT_ID:}
     client-secret: ${MP_CLIENT_SECRET:}
     webhook-secret: ${MP_WEBHOOK_SECRET:}

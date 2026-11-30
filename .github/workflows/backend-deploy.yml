@@ -1,12 +1,13 @@
 name: backend-deploy
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "backend/**"
-      - "infra/**"
-      - ".github/workflows/backend-deploy.yml"
+  # Reativar após provisionar a VM OCI e configurar os 4 secrets
+  # push:
+  #   branches: [main]
+  #   paths:
+  #     - "backend/**"
+  #     - "infra/**"
+  #     - ".github/workflows/backend-deploy.yml"
   workflow_dispatch:
 
 concurrency:

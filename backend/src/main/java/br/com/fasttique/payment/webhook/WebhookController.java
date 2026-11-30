@@ -1,0 +1,56 @@
+package br.com.fasttique.payment.webhook;
+
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Enumeration;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Single webhook entry point per provider (contracts §4.1). The raw body is read
+ * as a String and never re-serialized before signature verification.
+ */
+@RestController
+@RequestMapping("/api/v1/webhooks")
+public class WebhookController {
+
+    private final WebhookIngestionService ingestionService;
+
+    public WebhookController(WebhookIngestionService ingestionService) {
+        this.ingestionService = ingestionService;
+    }
+
+    @PostMapping("/{provider}")
+    public ResponseEntity<Map<String, String>> receive(@PathVariable String provider,
+                                                       @RequestBody(required = false) String rawBody,
+                                                       HttpServletRequest request) {
+        Map<String, String> headers = new LinkedHashMap<>();
+        Enumeration<String> names = request.getHeaderNames();
+        while (names != null && names.hasMoreElements()) {
+            String name = names.nextElement();
+            headers.put(name, request.getHeader(name));
+        }
+
+        Map<String, String> queryParams = new LinkedHashMap<>();
+        request.getParameterMap().forEach((key, value) ->
+                queryParams.put(key, value.length == 0 ? "" : value[0]));
+
+        WebhookOutcome outcome = ingestionService.ingest(provider, rawBody, headers,
+                queryParams, clientIp(request));
+        return ResponseEntity.ok(Map.of("result", outcome.name()));
+    }
+
+    private String clientIp(HttpServletRequest request) {
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.isBlank()) {
+            return forwarded.split(",")[0].trim();
+        }
+        return request.getRemoteAddr();
+    }
+}

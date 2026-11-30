@@ -1,0 +1,19 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PublicEventPage from '../../components/public/PublicEventPage';
+
+export function getStaticPaths() {
+  const configured = (import.meta.env.PUBLIC_EVENT_SLUGS as string | undefined)
+    ?.split(',')
+    .map((slug) => slug.trim())
+    .filter(Boolean);
+  const slugs = configured && configured.length > 0 ? configured : ['favo-sonoro'];
+  return slugs.map((slug) => ({ params: { slug } }));
+}
+
+const slug = Astro.params.slug ?? 'favo-sonoro';
+---
+
+<BaseLayout title="Ingressos — FastTique" description="Compre seu ingresso via Pix.">
+  <PublicEventPage slug={slug} client:load />
+</BaseLayout>

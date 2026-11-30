@@ -19,6 +19,15 @@
 
     <properties>
         <java.version>21</java.version>
+        <!--
+          Compile for Java 21 with -source/-target so the build also works on a
+          JDK 25 runtime that ships without the historical ct.sym data required
+          by the release flag. Keeping java.version=21 preserves the Spring Boot
+          tooling contract.
+        -->
+        <maven.compiler.release></maven.compiler.release>
+        <maven.compiler.source>21</maven.compiler.source>
+        <maven.compiler.target>21</maven.compiler.target>
         <bucket4j.version>8.10.1</bucket4j.version>
         <openpdf.version>2.4.0</openpdf.version>
         <zxing.version>3.5.4</zxing.version>

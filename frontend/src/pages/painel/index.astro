@@ -1,0 +1,17 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PanelApp from '../../components/painel/PanelApp';
+---
+
+<BaseLayout title="Painel do organizador — FastTique" noindex>
+  <script is:inline>
+    try {
+      if (!sessionStorage.getItem('fasttique.jwt')) {
+        window.location.replace('/entrar');
+      }
+    } catch {
+      window.location.replace('/entrar');
+    }
+  </script>
+  <PanelApp client:load />
+</BaseLayout>

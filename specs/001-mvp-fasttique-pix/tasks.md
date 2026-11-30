@@ -170,27 +170,27 @@ Monorepo web app: `backend/src/`, `backend/src/test/`, `frontend/src/`, `fronten
 
 ### Tests for User Story 3
 
-- [ ] T088 [P] [US3] `backend/src/test/java/br/com/fasttique/organizer/DashboardServiceIT.java`: gross/net/fee/gateway fee, lots, courtesies, check-ins, door sales, `totalEntries`
-- [ ] T089 [P] [US3] `backend/src/test/java/br/com/fasttique/organizer/CourtesyServiceIT.java`: `QR` vs `LIST_ONLY`, max 50 holders, `MANUAL` requires `note`, e-mail optional
-- [ ] T090 [P] [US3] `backend/src/test/java/br/com/fasttique/organizer/ContingencyServiceIT.java`: resend e-mail, `ISSUE` late payment, `STOCK_UNAVAILABLE`, `MARK_REFUNDED`, cancel `CHECKED_IN` → 409
+- [x] T088 [P] [US3] `backend/src/test/java/br/com/fasttique/organizer/DashboardServiceIT.java`: gross/net/fee/gateway fee, lots, courtesies, check-ins, door sales, `totalEntries`
+- [x] T089 [P] [US3] `backend/src/test/java/br/com/fasttique/organizer/CourtesyServiceIT.java`: `QR` vs `LIST_ONLY`, max 50 holders, `MANUAL` requires `note`, e-mail optional
+- [x] T090 [P] [US3] `backend/src/test/java/br/com/fasttique/organizer/ContingencyServiceIT.java`: resend e-mail, `ISSUE` late payment, `STOCK_UNAVAILABLE`, `MARK_REFUNDED`, cancel `CHECKED_IN` → 409
 
 ### Implementation for User Story 3
 
-- [ ] T091 [US3] Implement `backend/src/main/java/br/com/fasttique/organizer/service/DashboardService.java` reading `v_event_dashboard` + `v_lot_sales`, with `ETag`/`If-None-Match` and 304
-- [ ] T092 [US3] Implement `backend/src/main/java/br/com/fasttique/organizer/service/CourtesyService.java` (`category IN ('COURTESY','ARTIST','STAFF','VIP','MANUAL')`, `issuanceMode IN ('QR','LIST_ONLY')`, max 50 holders, `MANUAL` requires `note`, optional e-mail)
-- [ ] T093 [US3] Implement `backend/src/main/java/br/com/fasttique/organizer/service/ContingencyService.java` (resend e-mail with optional `toEmail`, resolve `PAID_LATE` with `ISSUE|MARK_REFUNDED`, cancel ticket with `reason`, resend courtesy)
-- [ ] T094 [US3] Implement `backend/src/main/java/br/com/fasttique/organizer/web/OrganizerController.java` `GET /api/v1/organizer/events/{eventId}/dashboard` with `ORGANIZER|PLATFORM_ADMIN` and tenant scope
-- [ ] T095 [US3] Add organizer order endpoints to `backend/src/main/java/br/com/fasttique/organizer/web/OrganizerController.java`: `GET /orders` (filters `status`, `q`, `emailStatus`, `limit ≤ 100`, `cursor`), `POST /orders/{orderId}/resend-email`, `POST /orders/{orderId}/resolve-late-payment`
-- [ ] T096 [US3] Add organizer ticket endpoints to `backend/src/main/java/br/com/fasttique/organizer/web/OrganizerController.java`: `GET/POST /tickets`, `POST /tickets/{ticketId}/cancel`, `POST /tickets/{ticketId}/resend`
-- [ ] T097 [US3] Add `GET /organizer/events/{eventId}/checkin-alerts` and `POST /organizer/events/{eventId}/checkin-alerts/{id}/acknowledge` to `backend/src/main/java/br/com/fasttique/organizer/web/OrganizerController.java`
-- [ ] T098 [US3] Create `frontend/src/pages/painel/index.astro` (noindex, auth guard for `ORGANIZER|PLATFORM_ADMIN`)
-- [ ] T099 [US3] Implement `frontend/src/components/painel/Dashboard.tsx` (3 s polling with `If-None-Match`; revenue, lots, courtesies, check-ins, door, `totalEntries`, alerts)
-- [ ] T100 [US3] Implement `frontend/src/components/painel/CourtesyManager.tsx` (category, issuance mode, up to 50 holders, note, `sendEmail`)
-- [ ] T101 [US3] Implement `frontend/src/components/painel/OrdersContingency.tsx` (orders list, resend e-mail, resolve late payment)
-- [ ] T102 [US3] Implement `frontend/src/components/painel/AlertsPanel.tsx` (open conflicts, acknowledge)
-- [ ] T103 [US3] Add `frontend/tests/e2e/painel.spec.ts` Playwright smoke (login, dashboard, courtesy QR + list-only)
-- [ ] T104 [US3] Fill `docs/runbook-evento.md` with resend, manual issue, late payment, refund and network-outage steps
-- [ ] T105 [US3] Verify tenant isolation on every organizer query in `backend/src/main/java/br/com/fasttique/organizer/service/DashboardService.java` and `ContingencyService.java`
+- [x] T091 [US3] Implement `backend/src/main/java/br/com/fasttique/organizer/service/DashboardService.java` reading `v_event_dashboard` + `v_lot_sales`, with `ETag`/`If-None-Match` and 304
+- [x] T092 [US3] Implement `backend/src/main/java/br/com/fasttique/organizer/service/CourtesyService.java` (`category IN ('COURTESY','ARTIST','STAFF','VIP','MANUAL')`, `issuanceMode IN ('QR','LIST_ONLY')`, max 50 holders, `MANUAL` requires `note`, optional e-mail)
+- [x] T093 [US3] Implement `backend/src/main/java/br/com/fasttique/organizer/service/ContingencyService.java` (resend e-mail with optional `toEmail`, resolve `PAID_LATE` with `ISSUE|MARK_REFUNDED`, cancel ticket with `reason`, resend courtesy)
+- [x] T094 [US3] Implement `backend/src/main/java/br/com/fasttique/organizer/web/OrganizerController.java` `GET /api/v1/organizer/events/{eventId}/dashboard` with `ORGANIZER|PLATFORM_ADMIN` and tenant scope
+- [x] T095 [US3] Add organizer order endpoints to `backend/src/main/java/br/com/fasttique/organizer/web/OrganizerController.java`: `GET /orders` (filters `status`, `q`, `emailStatus`, `limit ≤ 100`, `cursor`), `POST /orders/{orderId}/resend-email`, `POST /orders/{orderId}/resolve-late-payment`
+- [x] T096 [US3] Add organizer ticket endpoints to `backend/src/main/java/br/com/fasttique/organizer/web/OrganizerController.java`: `GET/POST /tickets`, `POST /tickets/{ticketId}/cancel`, `POST /tickets/{ticketId}/resend`
+- [x] T097 [US3] Add `GET /organizer/events/{eventId}/checkin-alerts` and `POST /organizer/events/{eventId}/checkin-alerts/{id}/acknowledge` to `backend/src/main/java/br/com/fasttique/organizer/web/OrganizerController.java`
+- [x] T098 [US3] Create `frontend/src/pages/painel/index.astro` (noindex, auth guard for `ORGANIZER|PLATFORM_ADMIN`)
+- [x] T099 [US3] Implement `frontend/src/components/painel/Dashboard.tsx` (3 s polling with `If-None-Match`; revenue, lots, courtesies, check-ins, door, `totalEntries`, alerts)
+- [x] T100 [US3] Implement `frontend/src/components/painel/CourtesyManager.tsx` (category, issuance mode, up to 50 holders, note, `sendEmail`)
+- [x] T101 [US3] Implement `frontend/src/components/painel/OrdersContingency.tsx` (orders list, resend e-mail, resolve late payment)
+- [x] T102 [US3] Implement `frontend/src/components/painel/AlertsPanel.tsx` (open conflicts, acknowledge)
+- [x] T103 [US3] Add `frontend/tests/e2e/painel.spec.ts` Playwright smoke (login, dashboard, courtesy QR + list-only)
+- [x] T104 [US3] Fill `docs/runbook-evento.md` with resend, manual issue, late payment, refund and network-outage steps
+- [x] T105 [US3] Verify tenant isolation on every organizer query in `backend/src/main/java/br/com/fasttique/organizer/service/DashboardService.java` and `ContingencyService.java`
 
 **Checkpoint**: US3 gives the producer financial visibility and courtesy/contingency control.
 

@@ -17,6 +17,7 @@ public enum DomainErrorCode {
     EVENT_NOT_FOUND(HttpStatus.NOT_FOUND, "Evento não encontrado"),
     ORDER_NOT_FOUND(HttpStatus.NOT_FOUND, "Pedido não encontrado"),
     TICKET_NOT_FOUND(HttpStatus.NOT_FOUND, "Ingresso não encontrado"),
+    ALERT_NOT_FOUND(HttpStatus.NOT_FOUND, "Alerta não encontrado"),
     SALES_NOT_OPEN(HttpStatus.CONFLICT, "Vendas não abertas"),
     SOLD_OUT(HttpStatus.CONFLICT, "Esgotado"),
     INSUFFICIENT_STOCK(HttpStatus.CONFLICT, "Estoque insuficiente"),

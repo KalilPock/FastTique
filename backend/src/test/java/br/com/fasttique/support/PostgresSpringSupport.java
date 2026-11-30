@@ -1,5 +1,8 @@
 package br.com.fasttique.support;
 
+import br.com.fasttique.auth.domain.User;
+import br.com.fasttique.auth.domain.UserRole;
+import br.com.fasttique.auth.repository.UserRepository;
 import br.com.fasttique.catalog.domain.Event;
 import br.com.fasttique.catalog.domain.EventStatus;
 import br.com.fasttique.catalog.domain.Organization;
@@ -56,6 +59,20 @@ public abstract class PostgresSpringSupport extends PostgresContainerSupport {
 
     @Autowired
     protected TicketRepository tickets;
+
+    @Autowired
+    protected UserRepository users;
+
+    protected User newUser(Organization organization, String displayName, UserRole role) {
+        User user = new User();
+        user.setOrganizationId(organization.getId());
+        user.setEmail(Fixtures.email());
+        user.setPasswordHash("$2a$10$test-test-test-test-test-test-test-test-test");
+        user.setDisplayName(displayName);
+        user.setRole(role);
+        user.setActive(true);
+        return users.save(user);
+    }
 
     protected Organization newOrganization(GatewayProvider gateway) {
         Organization organization = new Organization();

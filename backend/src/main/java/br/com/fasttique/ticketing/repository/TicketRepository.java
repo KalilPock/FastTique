@@ -17,5 +17,9 @@ public interface TicketRepository extends JpaRepository<Ticket, UUID> {
 
     Optional<Ticket> findByEventIdAndQrToken(UUID eventId, String qrToken);
 
+    Optional<Ticket> findByIdAndEventId(UUID id, UUID eventId);
+
+    List<Ticket> findByEventIdOrderByCreatedAtDesc(UUID eventId);
+
     long countByOrderId(UUID orderId);
 }

@@ -25,7 +25,13 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
 
     List<Order> findByEventIdAndStatus(UUID eventId, OrderStatus status);
 
+    Optional<Order> findByIdAndEventId(UUID id, UUID eventId);
+
+    List<Order> findByEventIdOrderByCreatedAtDesc(UUID eventId);
+
     List<Order> findByEventIdAndEmailStatusOrderByCreatedAtDesc(UUID eventId, EmailStatus emailStatus);
+
+    long countByEventIdAndStatus(UUID eventId, OrderStatus status);
 
     long countByEventIdAndEmailStatus(UUID eventId, EmailStatus emailStatus);
 

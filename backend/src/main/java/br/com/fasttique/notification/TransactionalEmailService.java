@@ -63,21 +63,98 @@ public class TransactionalEmailService {
      * so the async worker always sees the {@code PAID} order and issued tickets.
      */
     public void scheduleOrderTicketsEmail(UUID orderId) {
+        scheduleOrderTicketsEmail(orderId, null);
+    }
+
+    public void scheduleOrderTicketsEmail(UUID orderId, String overrideToEmail) {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    selfProvider.getObject().sendOrderTicketsAsync(orderId);
+                    selfProvider.getObject().sendOrderTicketsAsync(orderId, overrideToEmail);
                 }
             });
         } else {
-            selfProvider.getObject().sendOrderTicketsAsync(orderId);
+            selfProvider.getObject().sendOrderTicketsAsync(orderId, overrideToEmail);
         }
     }
 
     @Async
     public void sendOrderTicketsAsync(UUID orderId) {
         sendOrderTickets(orderId);
+    }
+
+    @Async
+    public void sendOrderTicketsAsync(UUID orderId, String overrideToEmail) {
+        sendOrderTickets(orderId, overrideToEmail);
+    }
+
+    /**
+     * Schedules the courtesy/VIP ticket e-mail (QR only) after the issuing
+     * transaction commits so the ticket row is visible to the async worker.
+     */
+    public void scheduleCourtesyEmail(UUID ticketId, String overrideToEmail) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    selfProvider.getObject().sendCourtesyEmailAsync(ticketId, overrideToEmail);
+                }
+            });
+        } else {
+            selfProvider.getObject().sendCourtesyEmailAsync(ticketId, overrideToEmail);
+        }
+    }
+
+    @Async
+    public void sendCourtesyEmailAsync(UUID ticketId, String overrideToEmail) {
+        sendCourtesyEmail(ticketId, overrideToEmail);
+    }
+
+    public boolean sendCourtesyEmail(UUID ticketId, String overrideToEmail) {
+        Ticket ticket = ticketRepository.findById(ticketId).orElse(null);
+        if (ticket == null || ticket.getIssuanceMode() != IssuanceMode.QR
+                || ticket.getAccessToken() == null) {
+            return false;
+        }
+        String recipient = (overrideToEmail != null && !overrideToEmail.isBlank())
+                ? overrideToEmail.trim().toLowerCase()
+                : ticket.getHolderEmail();
+        if (recipient == null || recipient.isBlank()) {
+            return false;
+        }
+        Event event = eventRepository.findById(ticket.getEventId()).orElse(null);
+        if (event == null) {
+            return false;
+        }
+
+        try {
+            byte[] pdf = pdfRenderer.render(new TicketPdfRenderer.TicketBook(
+                    event.getTitle(),
+                    event.getStartsAt(),
+                    event.getTimezone(),
+                    event.getVenueName(),
+                    event.getVenueAddress(),
+                    event.getCity(),
+                    ticket.getHolderName(),
+                    List.of(new TicketPdfRenderer.TicketPage(
+                            ticket.getTicketIndex(), ticket.getCategory().name(), ticket.getQrToken()))));
+
+            String magicLink = frontendUrl + "/ingresso/" + ticket.getAccessToken();
+            String subject = "Seu ingresso para " + event.getTitle();
+            String html = buildCourtesyHtml(event.getTitle(), ticket.getHolderName(), magicLink);
+
+            brevoClient.sendWithAttachment(recipient, ticket.getHolderName(), subject, html,
+                    "ingresso-" + event.getSlug() + ".pdf", pdf);
+            return true;
+        } catch (BrevoEmailClient.DeliveryException exception) {
+            log.warn("Falha ao enviar e-mail da cortesia {}: {}", ticketId, exception.getMessage());
+            return false;
+        } catch (RuntimeException exception) {
+            log.warn("Erro inesperado ao preparar e-mail da cortesia {}: {}", ticketId,
+                    exception.getMessage());
+            return false;
+        }
     }
 
     public boolean sendOrderTickets(UUID orderId) {
@@ -185,6 +262,25 @@ public class TransactionalEmailService {
                   <p style="font-size:12px;color:#6b7280">Link direto: %s</p>
                 </div>
                 """.formatted(safeName, quantity, safeTitle, safeLink, safeLink);
+    }
+
+    private String buildCourtesyHtml(String eventTitle, String holderName, String magicLink) {
+        String safeTitle = HtmlUtils.htmlEscape(eventTitle);
+        String safeName = HtmlUtils.htmlEscape(holderName);
+        String safeLink = HtmlUtils.htmlEscape(magicLink);
+        return """
+                <div style="font-family:sans-serif;max-width:560px;margin:0 auto;color:#111827">
+                  <h2 style="color:#6d28d9">Você recebeu um ingresso!</h2>
+                  <p>Olá, <strong>%s</strong>.</p>
+                  <p>Seu ingresso para <strong>%s</strong> está pronto. O PDF com o QR Code segue anexado.</p>
+                  <p style="margin:24px 0">
+                    <a href="%s" style="background:#7c3aed;color:#ffffff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">
+                      Abrir meu ingresso
+                    </a>
+                  </p>
+                  <p style="font-size:12px;color:#6b7280">Link direto: %s</p>
+                </div>
+                """.formatted(safeName, safeTitle, safeLink, safeLink);
     }
 
     private String truncate(String value) {

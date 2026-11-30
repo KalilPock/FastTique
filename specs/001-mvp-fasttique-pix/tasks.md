@@ -41,7 +41,7 @@ Monorepo web app: `backend/src/`, `backend/src/test/`, `frontend/src/`, `fronten
 - [ ] T010 [P] Create `.github/workflows/backend-ci.yml` (`mvn verify`), `.github/workflows/backend-deploy.yml` (tests → buildx `linux/arm64` → GHCR → OCI compose) and `.github/workflows/frontend-ci.yml` (typecheck, Vitest, Astro build)
 - [ ] T011 [P] Create `docs/sandbox-checklist.md` and `docs/runbook-evento.md` skeletons with R1 and contingency sections
 - [ ] T012 [P] Execute the R1 Sandbox checklist from `research.md` and record evidence in `docs/sandbox-checklist.md` **before** any Mercado Pago adapter code (OAuth, `application_fee`, external-bank payment, D+0, `fee_details`, `x-signature`, idempotency, refund)
-- [ ] T013 [P] Create test support in `backend/src/test/java/br/com/fasttique/support/`: `PostgresContainerSupport.java` (PostgreSQL 16), `WireMockMercadoPago.java`, `Fixtures.java`
+- [ ] T013 [P] Create test support in `backend/src/test/java/br/com/fasttique/support/`: `PostgresContainerSupport.java` (PostgreSQL 16), `WireMockMercadoPago.java`, `WireMockBrevo.java`, `Fixtures.java`
 
 ---
 
@@ -104,17 +104,17 @@ Monorepo web app: `backend/src/`, `backend/src/test/`, `frontend/src/`, `fronten
 
 - [ ] T049 [US1] Implement `backend/src/main/java/br/com/fasttique/sales/service/FeeRuleResolver.java` (precedence Event > Organizer > Global 5%)
 - [ ] T050 [US1] Implement `backend/src/main/java/br/com/fasttique/sales/service/FeeCalculator.java` (`PERCENT`/`FIXED`/`HYBRID`, half-up, `min_fee`, `fee_pass_to_buyer`, integer cents)
-- [ ] T051 [US1] Implement `backend/src/main/java/br/com/fasttique/sales/service/ReservationService.java` (`@Transactional` + `@Lock(PESSIMISTIC_WRITE)` on all event lots ordered by `sequence_order`; idempotency by `Idempotency-Key`; max 6 tickets/order; max 2 pending orders per CPF/event; active-lot selection; stock decrement; fee snapshot; errors `FT001` sales closed, `FT002` sold out, `FT003` insufficient stock, `FT004` too many pending, `FT400` invalid quantity, `FT404` event not found)
+- [ ] T051 [US1] Implement `backend/src/main/java/br/com/fasttique/sales/service/ReservationService.java` (`@Transactional` + `@Lock(PESSIMISTIC_WRITE)` on all event lots ordered by `sequence_order`; idempotency by `Idempotency-Key`; respect `events.max_tickets_per_order` (default 6; D11 caps at 6); max 2 pending orders per CPF/event; active-lot selection; stock decrement; fee snapshot; errors `FT001` sales closed, `FT002` sold out, `FT003` insufficient stock, `FT004` too many pending, `FT400` invalid quantity, `FT404` event not found)
 - [ ] T052 [US1] Implement `backend/src/main/java/br/com/fasttique/sales/service/CheckoutService.java`: commit reservation, call gateway **outside** the transaction, persist `gateway_payment_id`/`pix_copy_paste`, compensate (`CANCELLED` + stock return) on failure
 - [ ] T053 [US1] Implement `backend/src/main/java/br/com/fasttique/sales/service/OrderExpirationJob.java` (`@Scheduled` every 30 s; mark `EXPIRED`, aggregate by lot and return stock)
 - [ ] T054 [US1] **After R1 is green (T012)**, implement `backend/src/main/java/br/com/fasttique/payment/mercadopago/MercadoPagoGateway.java` and `MercadoPagoClient.java`: `POST /v1/payments` with `payment_method_id: "pix"`, organizer OAuth token, `transaction_amount`, `application_fee`, `external_reference`, `date_of_expiration`, `notification_url`; `GET /v1/payments/{id}`
 - [ ] T055 [US1] Implement `backend/src/main/java/br/com/fasttique/catalog/web/PublicEventController.java` (`GET /api/v1/public/events/{slug}`; `status ∈ ACTIVE|SOLD_OUT|UPCOMING`; `available` only on `ACTIVE`; 404 if not `PUBLISHED`)
-- [ ] T056 [US1] Implement `backend/src/main/java/br/com/fasttique/sales/web/PublicOrderController.java`: `POST /api/v1/public/events/{slug}/orders` (requires `Idempotency-Key`; validations `quantity` 1…`maxTicketsPerOrder`, `buyer.name` 3–120, valid e-mail, CPF check digits; 201/200 replay/409 conflict) and `GET /api/v1/public/orders/{accessToken}` for `PENDING_PAYMENT|EXPIRED|CANCELLED` with `pix.copyPaste` and no tickets
+- [ ] T056 [US1] Implement `backend/src/main/java/br/com/fasttique/sales/web/PublicOrderController.java`: `POST /api/v1/public/events/{slug}/orders` (requires `Idempotency-Key`; validations `quantity` 1…`maxTicketsPerOrder`, `buyer.name` 3–120, valid e-mail, CPF check digits; 201/200 replay/409 conflict) and `GET /api/v1/public/orders/{accessToken}` for `PENDING_PAYMENT` with `pix.copyPaste`; `EXPIRED|CANCELLED` return status only and no tickets
 - [ ] T057 [US1] Create `frontend/src/pages/e/[slug].astro` with `getStaticPaths` reading published events from the API at build time and rendering banner, date, venue, lineup and the `LotList` island
 - [ ] T058 [US1] Implement `frontend/src/components/checkout/LotList.tsx` (runtime lot status, 5 s edge cache, selects active lot, disables sold-out/upcoming)
 - [ ] T059 [US1] Implement `frontend/src/components/checkout/CheckoutForm.tsx` (quantity 1…max, name/e-mail/CPF mask + validation, generates `Idempotency-Key` UUID)
 - [ ] T060 [US1] Implement `frontend/src/components/checkout/PixPayment.tsx` (QR image from `pix.copyPaste` via `qrcode-generator`, copy button, expiration countdown)
-- [ ] T061 [US1] Implement `frontend/src/components/checkout/useOrderPolling.ts` (2 s polling; handles `PENDING_PAYMENT|EXPIRED|CANCELLED`; leaves `PAID` rendering to US2)
+- [ ] T061 [US1] Implement `frontend/src/components/checkout/useOrderPolling.ts` (2 s polling; handles `PENDING_PAYMENT|EXPIRED|CANCELLED`; after US2, handles `PAID` by exposing `accessToken`/`tickets` for the checkout, with rendering in T084)
 - [ ] T062 [US1] Add `frontend/tests/e2e/checkout.spec.ts` Playwright mobile smoke: event → 2 tickets → Pix QR/copy-and-paste → `PENDING_PAYMENT` countdown
 - [ ] T063 [US1] Wire public-route error mapping to RFC 7807 (`VALIDATION_ERROR`, `INVALID_CPF`, `SALES_NOT_OPEN`, `SOLD_OUT`, `INSUFFICIENT_STOCK`, `TOO_MANY_PENDING_ORDERS`, `IDEMPOTENCY_CONFLICT`, `GATEWAY_UNAVAILABLE`, `RATE_LIMITED`) in `backend/src/main/java/br/com/fasttique/common/error/GlobalExceptionHandler.java`
 - [ ] T064 [US1] Add `Cache-Control: no-store` and the polling contract (`pollIntervalMs: 2000`) to `backend/src/main/java/br/com/fasttique/sales/web/PublicOrderController.java`
@@ -143,9 +143,9 @@ Monorepo web app: `backend/src/`, `backend/src/test/`, `frontend/src/`, `fronten
 ### Implementation for User Story 2
 
 - [ ] T073 [US2] Implement `backend/src/main/java/br/com/fasttique/payment/mercadopago/MercadoPagoWebhookVerifier.java` (raw body, `x-signature`, `x-request-id`, `MP_WEBHOOK_SECRET`)
-- [ ] T074 [US2] Implement `backend/src/main/java/br/com/fasttique/payment/webhook/WebhookIngestionService.java`: read raw body (≤ 64 KB), verify signature, persist `webhook_logs` **before** business logic (also for invalid signatures), `REJECTED_SIGNATURE` + 401
-- [ ] T075 [US2] Implement `backend/src/main/java/br/com/fasttique/payment/webhook/PaymentConfirmationService.java`: lock order, `ALREADY_PROCESSED` idempotency, `AMOUNT_MISMATCH`, `PENDING_PAYMENT → PAID` with gateway fee/net, `EXPIRED|CANCELLED → PAID_LATE` without tickets, `refunded|charged_back → REFUNDED` + cancel `VALID` tickets
-- [ ] T076 [US2] Implement `backend/src/main/java/br/com/fasttique/ticketing/service/TicketIssuanceService.java`: issue `quantity` tickets with `ticket_index` 1..N and `qr_token` from `TokenGenerator` (32 bytes base64url); rely on `ux_ticket_order_index` for idempotency
+- [ ] T074 [US2] Implement `backend/src/main/java/br/com/fasttique/payment/webhook/WebhookIngestionService.java`: read raw body (≤ 64 KB), verify signature, persist `webhook_logs` **before** business logic (also for invalid signatures), `REJECTED_SIGNATURE` + 401 `WEBHOOK_SIGNATURE_INVALID`
+- [ ] T075 [US2] Implement `backend/src/main/java/br/com/fasttique/ticketing/service/TicketIssuanceService.java`: issue `quantity` tickets with `ticket_index` 1..N and `qr_token` from `TokenGenerator` (32 bytes base64url); rely on `ux_ticket_order_index` for idempotency
+- [ ] T076 [US2] Implement `backend/src/main/java/br/com/fasttique/payment/webhook/PaymentConfirmationService.java`: lock order, `ALREADY_PROCESSED` idempotency, `AMOUNT_MISMATCH` (mapped to API `PAYMENT_AMOUNT_MISMATCH`), `PENDING_PAYMENT → PAID` with gateway fee/net, `EXPIRED|CANCELLED → PAID_LATE` without tickets, `refunded|charged_back → REFUNDED` + cancel `VALID` tickets
 - [ ] T077 [US2] Implement `backend/src/main/java/br/com/fasttique/payment/webhook/WebhookController.java` (`POST /api/v1/webhooks/{provider}`; 200 `PROCESSED|DUPLICATE|IGNORED|MANUAL_REVIEW`, 401, 429, 500 `FAILED`)
 - [ ] T078 [US2] Extend `backend/src/main/java/br/com/fasttique/sales/web/PublicOrderController.java` status response: when `PAID`, return `tickets[]` and `pdfUrl`; resolve courtesy ticket tokens (`kind: COURTESY`); mask buyer e-mail (`m***@exemplo.com`)
 - [ ] T079 [US2] Implement `backend/src/main/java/br/com/fasttique/ticketing/pdf/TicketPdfRenderer.java` (OpenPDF + ZXing in memory, one page per ticket)
@@ -156,7 +156,7 @@ Monorepo web app: `backend/src/`, `backend/src/test/`, `frontend/src/`, `fronten
 - [ ] T084 [US2] Implement `frontend/src/components/ticket/TicketView.tsx` (event data, holder, QR per ticket, PDF download, `PAID_LATE` message)
 - [ ] T085 [US2] Implement `frontend/src/components/ticket/WhatsAppShareButton.tsx` (`https://wa.me/?text=` + encoded Magic Link, manual share only)
 - [ ] T086 [US2] Add `frontend/tests/e2e/ingresso.spec.ts` Playwright mobile smoke (Magic Link, 2 QR codes, PDF link, WhatsApp link)
-- [ ] T087 [US2] Add email retry/status observability in `backend/src/main/java/br/com/fasttique/notification/TransactionalEmailService.java` using `ix_orders_email_failed`, and expose failures in `backend/src/main/java/br/com/fasttique/organizer/service/ContingencyService.java`
+- [ ] T087 [US2] Add email retry/status observability in `backend/src/main/java/br/com/fasttique/notification/TransactionalEmailService.java` using `ix_orders_email_failed`; expose the status via `backend/src/main/java/br/com/fasttique/sales/repository/OrderRepository.java` for the US3 contingency list (T101)
 
 **Checkpoint**: US2 completes payment confirmation and ticket delivery; US1 checkout now reaches `PAID` with tickets.
 
@@ -229,7 +229,7 @@ Monorepo web app: `backend/src/`, `backend/src/test/`, `frontend/src/`, `fronten
 - [ ] T125 [P] [US4] Implement `frontend/src/lib/offline/hash.ts` (WebCrypto SHA-256) and `frontend/src/lib/audio.ts` (liberado/negado sounds)
 - [ ] T126 [US4] Configure PWA assets: `frontend/public/manifest.webmanifest`, service worker via `@vite-pwa/astro`, `frontend/public/icons/`, `frontend/public/sounds/liberado.mp3`, `frontend/public/sounds/negado.mp3`
 - [ ] T127 [US4] Add `frontend/tests/e2e/portaria.spec.ts` Playwright mobile smoke (2 contexts same QR, search, `+1/-1`, offline queue + sync)
-- [ ] T128 [US4] Validate the 2.5 s client timeout and p95 < 300 ms for `POST /api/v1/checkin/events/{eventId}/scans` using `backend/src/test/java/br/com/fasttique/checkin/CheckInAtomicityIT.java`
+- [ ] T128 [US4] Validate the 2.5 s client timeout and p95 < 300 ms for `POST /api/v1/checkin/events/{eventId}/scans` using `backend/src/test/java/br/com/fasttique/checkin/CheckInAtomicityIT.java` for correctness and `frontend/tests/e2e/portaria.spec.ts` for the client timeout; add a timing assertion to `CheckInAtomicityIT` for p95 < 300 ms
 
 **Checkpoint**: US4 works online-first, offline fallback and conflict alerts, independently of US2/US3.
 

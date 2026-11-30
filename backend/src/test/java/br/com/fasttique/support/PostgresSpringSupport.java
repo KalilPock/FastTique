@@ -13,6 +13,10 @@ import br.com.fasttique.catalog.repository.TicketLotRepository;
 import br.com.fasttique.payment.port.GatewayProvider;
 import br.com.fasttique.sales.repository.OrderRepository;
 import br.com.fasttique.sales.service.ReservationCommand;
+import br.com.fasttique.ticketing.domain.IssuanceMode;
+import br.com.fasttique.ticketing.domain.Ticket;
+import br.com.fasttique.ticketing.domain.TicketCategory;
+import br.com.fasttique.ticketing.domain.TicketStatus;
 import br.com.fasttique.ticketing.repository.TicketRepository;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -114,6 +118,21 @@ public abstract class PostgresSpringSupport extends PostgresContainerSupport {
         lot.setAvailableStock(availableStock);
         lot.setEndsAt(endsAt);
         return lots.save(lot);
+    }
+
+    protected Ticket newTicket(Event event, String holderName, String cpf,
+                               TicketCategory category, IssuanceMode mode, String qrToken) {
+        Ticket ticket = new Ticket();
+        ticket.setOrganizationId(event.getOrganizationId());
+        ticket.setEventId(event.getId());
+        ticket.setTicketIndex((short) 1);
+        ticket.setCategory(category);
+        ticket.setIssuanceMode(mode);
+        ticket.setHolderName(holderName);
+        ticket.setHolderCpf(cpf);
+        ticket.setQrToken(qrToken);
+        ticket.setStatus(TicketStatus.VALID);
+        return tickets.save(ticket);
     }
 
     protected ReservationCommand command(Event event, int quantity) {

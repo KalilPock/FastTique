@@ -12,6 +12,8 @@ public interface CheckInAttemptRepository extends JpaRepository<CheckInAttempt, 
 
     boolean existsByDeviceIdAndClientEventId(String deviceId, UUID clientEventId);
 
+    Optional<CheckInAttempt> findByDeviceIdAndClientEventId(String deviceId, UUID clientEventId);
+
     Optional<CheckInAttempt> findByIdAndEventId(Long id, UUID eventId);
 
     List<CheckInAttempt> findByEventIdOrderByReceivedAtDesc(UUID eventId);

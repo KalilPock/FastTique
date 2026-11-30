@@ -204,32 +204,32 @@ Monorepo web app: `backend/src/`, `backend/src/test/`, `frontend/src/`, `fronten
 
 ### Tests for User Story 4
 
-- [ ] T106 [P] [US4] `backend/src/test/java/br/com/fasttique/checkin/CheckInAtomicityIT.java`: two devices on the same QR → 1 `ADMITTED` + 1 `ALREADY_USED` with first `checked_in_at` and operator
-- [ ] T107 [P] [US4] `backend/src/test/java/br/com/fasttique/checkin/OfflineSyncIT.java`: idempotent batch by `(deviceId, clientEventId)`; `CONFLICT_*` recorded with `locally_validated = true`
-- [ ] T108 [P] [US4] `backend/src/test/java/br/com/fasttique/checkin/DoorSaleIT.java`: `+1/-1`, `409 DOOR_COUNT_BELOW_ZERO`, replay returns original result
-- [ ] T109 [P] [US4] `backend/src/test/java/br/com/fasttique/checkin/SnapshotServiceIT.java`: `qrTokenHash` SHA-256, masked CPF, `LIST_ONLY` included, `ETag`/304
+- [x] T106 [P] [US4] `backend/src/test/java/br/com/fasttique/checkin/CheckInAtomicityIT.java`: two devices on the same QR → 1 `ADMITTED` + 1 `ALREADY_USED` with first `checked_in_at` and operator
+- [x] T107 [P] [US4] `backend/src/test/java/br/com/fasttique/checkin/OfflineSyncIT.java`: idempotent batch by `(deviceId, clientEventId)`; `CONFLICT_*` recorded with `locally_validated = true`
+- [x] T108 [P] [US4] `backend/src/test/java/br/com/fasttique/checkin/DoorSaleIT.java`: `+1/-1`, `409 DOOR_COUNT_BELOW_ZERO`, replay returns original result
+- [x] T109 [P] [US4] `backend/src/test/java/br/com/fasttique/checkin/SnapshotServiceIT.java`: `qrTokenHash` SHA-256, masked CPF, `LIST_ONLY` included, `ETag`/304
 
 ### Implementation for User Story 4
 
-- [ ] T110 [US4] Implement `backend/src/main/java/br/com/fasttique/checkin/service/SnapshotService.java` (tickets with `qrTokenHash` SHA-256, `cpfMasked`, `totals`, `ETag`)
-- [ ] T111 [US4] Implement `backend/src/main/java/br/com/fasttique/checkin/service/CheckInService.java` (atomic `UPDATE ... WHERE status = 'VALID'`, classify `ALREADY_USED`/`CANCELLED`/`NOT_FOUND`, return `firstCheckIn`, record `checkin_attempts`)
-- [ ] T112 [US4] Implement `backend/src/main/java/br/com/fasttique/checkin/service/OfflineSyncService.java` (batch ≤ 200, idempotent by `(deviceId, clientEventId)`, conflicts `CONFLICT_DUPLICATE|CONFLICT_UNKNOWN_TOKEN|CONFLICT_CANCELLED`, clamp `scannedAt` to `now()`)
-- [ ] T113 [US4] Implement `backend/src/main/java/br/com/fasttique/checkin/service/DoorSaleService.java` (lock event row, `delta IN (1,-1)`, never negative, idempotency, totals)
-- [ ] T114 [US4] Implement `backend/src/main/java/br/com/fasttique/checkin/web/CheckInController.java`: `GET /snapshot`, `POST /scans`, `GET /search?q=` (≥ 3 chars, 20 results), `POST /tickets/{ticketId}/check-in`, `POST /door-sales`, `GET /totals`, `POST /sync`
-- [ ] T115 [US4] Create `frontend/src/pages/portaria/index.astro` (noindex, PWA shell)
-- [ ] T116 [US4] Implement `frontend/src/components/portaria/PortariaApp.tsx` (tabs: scan, search, door counter, sync status)
-- [ ] T117 [US4] Implement `frontend/src/components/portaria/Scanner.tsx` (`qr-scanner`, camera permission, online-first, 2.5 s timeout)
-- [ ] T118 [US4] Implement `frontend/src/components/portaria/ScanFeedback.tsx` (visual + audio `Liberado`/`Já utilizado` with time/operator)
-- [ ] T119 [US4] Implement `frontend/src/components/portaria/SearchPanel.tsx` (name/CPF search, manual check-in)
-- [ ] T120 [US4] Implement `frontend/src/components/portaria/DoorCounter.tsx` (`+1/-1`, consolidated totals)
-- [ ] T121 [US4] Implement `frontend/src/components/portaria/SyncStatus.tsx` (online/offline, queue count, last sync, conflict alerts)
-- [ ] T122 [P] [US4] Implement `frontend/src/lib/offline/db.ts` (IndexedDB via `idb`: snapshot, local consumed set, queue)
-- [ ] T123 [P] [US4] Implement `frontend/src/lib/offline/snapshot.ts` (fetch every 60 s with `If-None-Match`, persist)
-- [ ] T124 [P] [US4] Implement `frontend/src/lib/offline/queue.ts` and `sync.ts` (persist actions, batch ≤ 200, retry on reconnect)
-- [ ] T125 [P] [US4] Implement `frontend/src/lib/offline/hash.ts` (WebCrypto SHA-256) and `frontend/src/lib/audio.ts` (liberado/negado sounds)
-- [ ] T126 [US4] Configure PWA assets: `frontend/public/manifest.webmanifest`, service worker via `@vite-pwa/astro`, `frontend/public/icons/`, `frontend/public/sounds/liberado.mp3`, `frontend/public/sounds/negado.mp3`
-- [ ] T127 [US4] Add `frontend/tests/e2e/portaria.spec.ts` Playwright mobile smoke (2 contexts same QR, search, `+1/-1`, offline queue + sync)
-- [ ] T128 [US4] Validate the 2.5 s client timeout and p95 < 300 ms for `POST /api/v1/checkin/events/{eventId}/scans` using `backend/src/test/java/br/com/fasttique/checkin/CheckInAtomicityIT.java` for correctness and `frontend/tests/e2e/portaria.spec.ts` for the client timeout; add a timing assertion to `CheckInAtomicityIT` for p95 < 300 ms
+- [x] T110 [US4] Implement `backend/src/main/java/br/com/fasttique/checkin/service/SnapshotService.java` (tickets with `qrTokenHash` SHA-256, `cpfMasked`, `totals`, `ETag`)
+- [x] T111 [US4] Implement `backend/src/main/java/br/com/fasttique/checkin/service/CheckInService.java` (atomic `UPDATE ... WHERE status = 'VALID'`, classify `ALREADY_USED`/`CANCELLED`/`NOT_FOUND`, return `firstCheckIn`, record `checkin_attempts`)
+- [x] T112 [US4] Implement `backend/src/main/java/br/com/fasttique/checkin/service/OfflineSyncService.java` (batch ≤ 200, idempotent by `(deviceId, clientEventId)`, conflicts `CONFLICT_DUPLICATE|CONFLICT_UNKNOWN_TOKEN|CONFLICT_CANCELLED`, clamp `scannedAt` to `now()`)
+- [x] T113 [US4] Implement `backend/src/main/java/br/com/fasttique/checkin/service/DoorSaleService.java` (lock event row, `delta IN (1,-1)`, never negative, idempotency, totals)
+- [x] T114 [US4] Implement `backend/src/main/java/br/com/fasttique/checkin/web/CheckInController.java`: `GET /snapshot`, `POST /scans`, `GET /search?q=` (≥ 3 chars, 20 results), `POST /tickets/{ticketId}/check-in`, `POST /door-sales`, `GET /totals`, `POST /sync`
+- [x] T115 [US4] Create `frontend/src/pages/portaria/index.astro` (noindex, PWA shell)
+- [x] T116 [US4] Implement `frontend/src/components/portaria/PortariaApp.tsx` (tabs: scan, search, door counter, sync status)
+- [x] T117 [US4] Implement `frontend/src/components/portaria/Scanner.tsx` (`qr-scanner`, camera permission, online-first, 2.5 s timeout)
+- [x] T118 [US4] Implement `frontend/src/components/portaria/ScanFeedback.tsx` (visual + audio `Liberado`/`Já utilizado` with time/operator)
+- [x] T119 [US4] Implement `frontend/src/components/portaria/SearchPanel.tsx` (name/CPF search, manual check-in)
+- [x] T120 [US4] Implement `frontend/src/components/portaria/DoorCounter.tsx` (`+1/-1`, consolidated totals)
+- [x] T121 [US4] Implement `frontend/src/components/portaria/SyncStatus.tsx` (online/offline, queue count, last sync, conflict alerts)
+- [x] T122 [P] [US4] Implement `frontend/src/lib/offline/db.ts` (IndexedDB via `idb`: snapshot, local consumed set, queue)
+- [x] T123 [P] [US4] Implement `frontend/src/lib/offline/snapshot.ts` (fetch every 60 s with `If-None-Match`, persist)
+- [x] T124 [P] [US4] Implement `frontend/src/lib/offline/queue.ts` and `sync.ts` (persist actions, batch ≤ 200, retry on reconnect)
+- [x] T125 [P] [US4] Implement `frontend/src/lib/offline/hash.ts` (WebCrypto SHA-256) and `frontend/src/lib/audio.ts` (liberado/negado sounds)
+- [x] T126 [US4] Configure PWA assets: `frontend/public/manifest.webmanifest`, service worker via `@vite-pwa/astro`, `frontend/public/icons/`, `frontend/public/sounds/liberado.mp3`, `frontend/public/sounds/negado.mp3`
+- [x] T127 [US4] Add `frontend/tests/e2e/portaria.spec.ts` Playwright mobile smoke (2 contexts same QR, search, `+1/-1`, offline queue + sync)
+- [x] T128 [US4] Validate the 2.5 s client timeout and p95 < 300 ms for `POST /api/v1/checkin/events/{eventId}/scans` using `backend/src/test/java/br/com/fasttique/checkin/CheckInAtomicityIT.java` for correctness and `frontend/tests/e2e/portaria.spec.ts` for the client timeout; add a timing assertion to `CheckInAtomicityIT` for p95 < 300 ms
 
 **Checkpoint**: US4 works online-first, offline fallback and conflict alerts, independently of US2/US3.
 

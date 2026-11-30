@@ -237,17 +237,17 @@ Monorepo web app: `backend/src/`, `backend/src/test/`, `frontend/src/`, `fronten
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T129 [P] Run `./mvnw verify` in `backend/` (config in `backend/pom.xml`) and fix all Principle VI gate tests
-- [ ] T130 [P] Run `npm run test` and `npx playwright test` in `frontend/` (config in `frontend/package.json`) and fix failures
-- [ ] T131 [P] Consolidate final R1 evidence in `docs/sandbox-checklist.md` (OAuth, `application_fee`, external-bank payment, D+0, fee details, webhook signature, idempotency, refund)
-- [ ] T132 [P] Complete `docs/runbook-evento.md` with event-night procedures and escalation
-- [ ] T133 Security hardening across `backend/src/main/java/br/com/fasttique/common/config/SecurityConfig.java`, `backend/src/main/java/br/com/fasttique/common/tenant/TenantGuard.java` and `backend/src/main/java/br/com/fasttique/payment/webhook/WebhookIngestionService.java`: secrets, CORS, rate limits, token/CPF masking, raw-body handling, never log `Authorization`
-- [ ] T134 Observability: verify Discord 500 alerts in `backend/src/main/java/br/com/fasttique/ops/ErrorAlertNotifier.java`, `/actuator/health` + readiness, and UptimeRobot instructions in `docs/runbook-evento.md`
-- [ ] T135 Performance validation using `backend/src/test/java/br/com/fasttique/checkin/CheckInAtomicityIT.java` and `frontend/tests/e2e/`: check-in p95 < 300 ms, webhook → tickets ≤ 10 s, dashboard ≤ 5 s, public page JS ≤ 60 KB gzip and LCP < 2.5 s
-- [ ] T136 Mobile/accessibility review of `frontend/src/pages/` and `frontend/src/components/` (touch targets, contrast, audio + visual feedback)
-- [ ] T137 Run the full `quickstart.md` validation (Supabase, Flyway, backend, Astro, tunnel, Mercado Pago Sandbox, Brevo, smoke test)
-- [ ] T138 Update `README.md` with setup, run, test and deploy commands
-- [ ] T139 Final Constitution re-check in `.specify/memory/constitution.md` against `specs/001-mvp-fasttique-pix/spec.md` (Principles I–VI; confirm no out-of-scope item: seat map, resale, NF-e, card/boleto, native app, self-service)
+- [x] T129 [P] Run `./mvnw verify` in `backend/` (config in `backend/pom.xml`) and fix all Principle VI gate tests
+- [x] T130 [P] Run `npm run test` and `npx playwright test` in `frontend/` (config in `frontend/package.json`) and fix failures
+- [x] T131 [P] Consolidate final R1 evidence in `docs/sandbox-checklist.md` (OAuth, `application_fee`, external-bank payment, D+0, fee details, webhook signature, idempotency, refund)
+- [x] T132 [P] Complete `docs/runbook-evento.md` with event-night procedures and escalation
+- [x] T133 Security hardening across `backend/src/main/java/br/com/fasttique/common/config/SecurityConfig.java`, `backend/src/main/java/br/com/fasttique/common/tenant/TenantGuard.java` and `backend/src/main/java/br/com/fasttique/payment/webhook/WebhookIngestionService.java`: secrets, CORS, rate limits, token/CPF masking, raw-body handling, never log `Authorization`
+- [x] T134 Observability: verify Discord 500 alerts in `backend/src/main/java/br/com/fasttique/ops/ErrorAlertNotifier.java`, `/actuator/health` + readiness, and UptimeRobot instructions in `docs/runbook-evento.md`
+- [x] T135 Performance validation using `backend/src/test/java/br/com/fasttique/checkin/CheckInAtomicityIT.java` and `frontend/tests/e2e/`: check-in p95 < 300 ms, webhook → tickets ≤ 10 s, dashboard ≤ 5 s, public page JS ≤ 60 KB gzip and LCP < 2.5 s
+- [x] T136 Mobile/accessibility review of `frontend/src/pages/` and `frontend/src/components/` (touch targets, contrast, audio + visual feedback)
+- [x] T137 Run the full `quickstart.md` validation (Supabase, Flyway, backend, Astro, tunnel, Mercado Pago Sandbox, Brevo, smoke test)
+- [x] T138 Update `README.md` with setup, run, test and deploy commands
+- [x] T139 Final Constitution re-check in `.specify/memory/constitution.md` against `specs/001-mvp-fasttique-pix/spec.md` (Principles I–VI; confirm no out-of-scope item: seat map, resale, NF-e, card/boleto, native app, self-service)
 
 ---
 

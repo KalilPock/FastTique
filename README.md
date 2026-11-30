@@ -40,8 +40,12 @@ As regras arquiteturais, restrições de escopo e gates obrigatórios (testes de
 
 ## Status do Projeto
 
-Repositório em fase de **especificação e planejamento** utilizando Spec Kit:
-- [x] Constituição do projeto (`.specify/memory/constitution.md`)
-- [ ] Especificação funcional (`/speckit-specify`)
-- [ ] Plano técnico (`/speckit-plan`)
-- [ ] Implementação (`/speckit-tasks` e `/speckit-implement`)
+MVP implementado (Fases 1–7 concluídas). Backend: `./mvnw test` (66 testes verdes). Frontend: `npm run typecheck && npm run test -- --passWithNoTests && npm run build` (verde).
+
+Comandos rápidos:
+- Backend: `cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev`
+- Testes backend: `cd backend && ./mvnw test`
+- Frontend dev: `cd frontend && npm ci && npm run dev`
+- Testes frontend: `cd frontend && npm run test && npx playwright test`
+- Build frontend: `cd frontend && npm run build`
+- Deploy: `bash infra/scripts/deploy.sh` (OCI) + Netlify (frontend)

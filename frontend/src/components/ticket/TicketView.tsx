@@ -38,7 +38,7 @@ export default function TicketView({ initialToken }: Props) {
     const pathMatch = window.location.pathname.match(/^\/ingresso\/([^/]+)\/?$/);
     const fromPath = pathMatch && pathMatch[1] !== 'index.html' ? decodeURIComponent(pathMatch[1]) : null;
     const fromQuery = new URLSearchParams(window.location.search).get('token');
-    const resolved = (fromPath ?? fromQuery)?.trim();
+    const resolved = (fromQuery ?? fromPath)?.trim();
     if (resolved) {
       setToken(resolved);
       setInput(resolved);

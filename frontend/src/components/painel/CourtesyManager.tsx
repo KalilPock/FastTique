@@ -1,11 +1,13 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { ApiError } from '../../lib/api';
 import { formatCpf, isValidCpf, normalizeCpf } from '../../lib/cpf';
 import {
   issueTickets,
+  listTickets,
   type HolderInput,
   type IssuanceMode,
   type IssuedTicket,
+  type OrganizerTicket,
   type TicketCategory,
 } from '../../lib/organizer';
 
@@ -29,6 +31,22 @@ const categories: Array<{ value: TicketCategory; label: string }> = [
   { value: 'MANUAL', label: 'Emissão manual' },
 ];
 
+const courtesyCategories = new Set<string>(categories.map((category) => category.value));
+const categoryLabels = Object.fromEntries(
+  categories.map((category) => [category.value, category.label]),
+) as Record<string, string>;
+
+const issuanceLabels: Record<string, string> = {
+  QR: 'QR + Magic Link',
+  LIST_ONLY: 'Somente lista',
+};
+
+const ticketStatusLabels: Record<string, string> = {
+  VALID: 'Válido',
+  CHECKED_IN: 'Já utilizado',
+  CANCELLED: 'Cancelado',
+};
+
 const errorMessages: Record<string, string> = {
   VALIDATION_ERROR: 'Confira os dados informados.',
   INVALID_CPF: 'CPF inválido. Confira os 11 dígitos.',
@@ -47,6 +65,54 @@ export default function CourtesyManager({ eventId }: Props) {
   const [result, setResult] = useState<IssuedTicket[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [tickets, setTickets] = useState<OrganizerTicket[] | null>(null);
+  const [ticketsError, setTicketsError] = useState<string | null>(null);
+  const [ticketsLoading, setTicketsLoading] = useState(false);
+  const [reloadTicketsKey, setReloadTicketsKey] = useState(0);
+  const [copiedTicketId, setCopiedTicketId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    setTicketsLoading(true);
+    setTicketsError(null);
+    listTickets(eventId, { limit: 100 })
+      .then((response) => {
+        if (active) {
+          setTickets(response.items.filter((ticket) => courtesyCategories.has(ticket.category)));
+        }
+      })
+      .catch((cause) => {
+        if (active) {
+          setTicketsError(
+            cause instanceof ApiError
+              ? cause.message
+              : 'Não foi possível carregar as cortesias emitidas.',
+          );
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setTicketsLoading(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [eventId, reloadTicketsKey]);
+
+  async function copyMagicLink(ticket: OrganizerTicket) {
+    if (!ticket.magicLink) {
+      return;
+    }
+    const url = new URL(ticket.magicLink, window.location.origin).toString();
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedTicketId(ticket.ticketId);
+      setTimeout(() => setCopiedTicketId(null), 2000);
+    } catch {
+      setCopiedTicketId(null);
+    }
+  }
 
   function updateHolder(index: number, patch: Partial<HolderDraft>) {
     setHolders((current) =>
@@ -122,6 +188,7 @@ export default function CourtesyManager({ eventId }: Props) {
       setResult(response.items);
       setHolders([blankHolder()]);
       setNote('');
+      setReloadTicketsKey((key) => key + 1);
     } catch (cause) {
       if (cause instanceof ApiError) {
         setError(errorMessages[cause.code] ?? cause.message);
@@ -295,6 +362,86 @@ export default function CourtesyManager({ eventId }: Props) {
           </ul>
         </section>
       )}
+
+      <section className="space-y-3 rounded-card border border-slate-200 bg-white p-5">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">Cortesias já emitidas</h2>
+            <p className="text-sm text-slate-600">
+              Recupere o Magic Link de cada cortesia sem precisar procurar na aba Pedidos.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setReloadTicketsKey((key) => key + 1)}
+            disabled={ticketsLoading}
+            className="rounded-card border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50"
+          >
+            {ticketsLoading ? 'Atualizando…' : 'Atualizar'}
+          </button>
+        </div>
+
+        {ticketsError && (
+          <p role="alert" className="rounded-card bg-red-50 px-4 py-3 text-sm text-red-700">
+            {ticketsError}
+          </p>
+        )}
+
+        {!tickets && ticketsLoading && (
+          <p className="text-sm text-slate-600">Carregando cortesias…</p>
+        )}
+
+        {tickets && tickets.length === 0 && (
+          <p className="rounded-card border border-slate-100 bg-slate-50 px-4 py-4 text-sm text-slate-600">
+            Nenhuma cortesia emitida para este evento ainda.
+          </p>
+        )}
+
+        <ul className="space-y-2">
+          {tickets?.map((ticket) => (
+            <li key={ticket.ticketId} className="rounded-card border border-slate-100 bg-slate-50 p-3">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-slate-900">{ticket.holderName}</p>
+                  <p className="text-xs text-slate-600">
+                    {categoryLabels[ticket.category] ?? ticket.category} ·{' '}
+                    {issuanceLabels[ticket.issuanceMode] ?? ticket.issuanceMode}
+                    {ticket.cpfMasked ? ` · ${ticket.cpfMasked}` : ''}
+                  </p>
+                </div>
+                <span className="rounded-full bg-white px-2 py-1 text-xs font-semibold text-slate-700">
+                  {ticketStatusLabels[ticket.status] ?? ticket.status}
+                </span>
+              </div>
+
+              {ticket.magicLink ? (
+                <div className="mt-2 space-y-2">
+                  <p className="break-all text-xs text-slate-500">{ticket.magicLink}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <a
+                      href={ticket.magicLink}
+                      className="rounded-card border border-brand-600 px-3 py-2 text-xs font-semibold text-brand-700"
+                    >
+                      Abrir Magic Link
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => copyMagicLink(ticket)}
+                      className="rounded-card bg-brand-600 px-3 py-2 text-xs font-semibold text-white"
+                    >
+                      {copiedTicketId === ticket.ticketId ? 'Link copiado' : 'Copiar link'}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <p className="mt-2 text-xs text-slate-500">
+                  Emitida como somente lista: encontre o titular pela busca da portaria.
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

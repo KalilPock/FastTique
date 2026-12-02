@@ -9,14 +9,14 @@ GATE_EMAIL="${GATE_EMAIL:-portaria@favo-sonoro.test}"
 ORGANIZER_PASSWORD="${ORGANIZER_PASSWORD:-FastTique!2026}"
 GATE_PASSWORD="${GATE_PASSWORD:-FastTique!2026}"
 EVENT_SLUG="${EVENT_SLUG:-favo-sonoro}"
-PASSWORD_HASH='$2a$10$i7CI4.jt93i/mXaYUAwq6.0L0UGKPDbhoGVKIH7GZHC6xtWmmkpja'
+PASSWORD_HASH='$2a$10$rvyj4v5EEi0oIj1agwBeYeMcLZkzDbVuI3mVmLNqpiiHEjvyirbFa'
 
 psql "${DB_URL}" -v ON_ERROR_STOP=1 <<SQL
 BEGIN;
 
 INSERT INTO organizations (name, document_type, document_number, contact_email)
-VALUES ('Favo Sonoro Produções', 'CNPJ', '00000000000000', 'contato@favo-sonoro.test')
-ON CONFLICT DO NOTHING;
+SELECT 'Favo Sonoro Produções', 'CNPJ', '00000000000000', 'contato@favo-sonoro.test'
+WHERE NOT EXISTS (SELECT 1 FROM organizations WHERE name = 'Favo Sonoro Produções');
 
 INSERT INTO users (organization_id, display_name, email, password_hash, role)
 SELECT id, 'Produtor Favo Sonoro', '${ORGANIZER_EMAIL}', '${PASSWORD_HASH}', 'ORGANIZER'

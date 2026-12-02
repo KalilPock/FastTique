@@ -6,6 +6,8 @@
  * - optional Idempotency-Key
  * - RFC 7807 problem parsing
  */
+import { authHeader } from './auth';
+
 const DEFAULT_BASE_URL = 'http://localhost:8081/api/v1';
 
 export const API_BASE_URL: string = (
@@ -49,6 +51,17 @@ export interface RequestOptions {
 
 const DEFAULT_TIMEOUT_MS = 2_500;
 
+/**
+ * Attach the session JWT to authenticated endpoints. Public and login routes
+ * intentionally omit it so a stale token cannot break anonymous requests.
+ */
+function authHeadersFor(path: string): Record<string, string> {
+  if (path.startsWith('/public/') || path === '/auth/login') {
+    return {};
+  }
+  return authHeader();
+}
+
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const {
     method = 'GET',
@@ -66,6 +79,7 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
 
   const requestHeaders: Record<string, string> = {
     Accept: 'application/json',
+    ...authHeadersFor(path),
     ...headers,
   };
   if (body !== undefined && !(body instanceof FormData)) {

@@ -1,38 +1,77 @@
 services:
-  app:
-    image: ${BACKEND_IMAGE:-ghcr.io/fasttique/fasttique-backend:latest}
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-fasttique}
+      POSTGRES_USER: ${POSTGRES_USER:-fasttique}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fasttique}
+    # Host port is only for local inspection/backups; the backend talks to the
+    # service over the Compose network.
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  backend:
+    image: ${BACKEND_IMAGE:-fasttique-backend:local}
     build:
       context: ../backend
       dockerfile: Dockerfile
-      platforms:
-        - linux/arm64
     restart: unless-stopped
     env_file:
       - .env
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      SERVER_PORT: 8080
+      # Keep the stack self-contained: always target the bundled PostgreSQL.
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-fasttique}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-fasttique}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-fasttique}
+    # Local-only direct port (useful for ops scripts). Caddy is the public entry.
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8081}:8080"
     expose:
       - "8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health"]
-      interval: 30s
+      interval: 15s
       timeout: 5s
-      retries: 5
-      start_period: 40s
+      retries: 10
+      start_period: 60s
 
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
     ports:
-      - "80:80"
-      - "443:443"
+      # Local production-like entry point: http://localhost:8088
+      - "${CADDY_HTTP_PORT:-8088}:${CADDY_HTTP_PORT:-8088}"
+      # Production HTTPS (uncomment when CADDY_SITE_ADDRESS is a public domain):
+      # - "80:80"
+      # - "443:443"
+      # - "443:443/udp"
+    environment:
+      CADDY_HTTP_PORT: ${CADDY_HTTP_PORT:-8088}
+      CADDY_SITE_ADDRESS: ${CADDY_SITE_ADDRESS:-:8088}
+      ACME_EMAIL: ${ACME_EMAIL:-admin@fasttique.com.br}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
-      - app
+      backend:
+        condition: service_healthy
 
 volumes:
+  postgres_data:
   caddy_data:
   caddy_config:

@@ -17,13 +17,20 @@ if [[ -n "${BACKEND_IMAGE:-}" ]]; then
   export BACKEND_IMAGE
 fi
 
-echo "==> Pulling backend image and starting the stack"
-docker compose pull app
+if [[ -n "${BACKEND_IMAGE:-}" ]]; then
+  echo "==> Pulling backend image"
+  docker compose pull backend
+else
+  echo "==> Building backend image locally"
+  docker compose build backend
+fi
+
+echo "==> Starting the stack"
 docker compose up -d --remove-orphans
 
 echo "==> Waiting for the health endpoint"
-for attempt in $(seq 1 30); do
-  if docker compose exec -T app wget -qO- http://localhost:8080/actuator/health | grep -q '"status":"UP"'; then
+for attempt in $(seq 1 45); do
+  if docker compose exec -T backend wget -qO- http://localhost:8080/actuator/health | grep -q '"status":"UP"'; then
     echo "==> Backend healthy"
     exit 0
   fi
@@ -31,5 +38,5 @@ for attempt in $(seq 1 30); do
 done
 
 echo "error: backend did not become healthy in time" >&2
-docker compose logs --tail=100 app >&2
+docker compose logs --tail=100 backend >&2
 exit 1

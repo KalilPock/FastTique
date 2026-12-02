@@ -1,10 +1,16 @@
-# Replace api.fasttique.com.br with the production API domain.
-# HTTPS (and the certificate) is provisioned automatically by Caddy.
+# FastTique edge configuration.
+#
+# Local production-like mode (default): plain HTTP on :8088
+#   http://localhost:8088 -> backend:8080
+#
+# Production HTTPS: set CADDY_SITE_ADDRESS=api.fasttique.com.br, uncomment the
+# 80/443 port mappings in docker-compose.yml and let Caddy provision the
+# certificate automatically.
 {
 	email {$ACME_EMAIL:admin@fasttique.com.br}
 }
 
-api.fasttique.com.br {
+{$CADDY_SITE_ADDRESS::8088} {
 	encode zstd gzip
-	reverse_proxy app:8080
+	reverse_proxy backend:8080
 }

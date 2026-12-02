@@ -94,6 +94,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/v1/public/**",
                                 "/api/v1/webhooks/**",
+                                "/api/v1/payment/oauth/callback",
                                 "/api/v1/auth/login",
                                 "/actuator/health",
                                 "/actuator/health/**",

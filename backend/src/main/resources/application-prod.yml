@@ -1,4 +1,6 @@
 spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
   jpa:
     hibernate:
       ddl-auto: validate
@@ -6,6 +8,7 @@ spring:
     enabled: true
 
 server:
+  shutdown: graceful
   error:
     include-message: never
     include-stacktrace: never

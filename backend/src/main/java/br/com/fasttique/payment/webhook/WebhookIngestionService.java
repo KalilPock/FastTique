@@ -1,6 +1,5 @@
 package br.com.fasttique.payment.webhook;
 
-import br.com.fasttique.catalog.domain.Organization;
 import br.com.fasttique.catalog.repository.OrganizationRepository;
 import br.com.fasttique.common.error.DomainErrorCode;
 import br.com.fasttique.common.error.DomainException;
@@ -9,7 +8,7 @@ import br.com.fasttique.payment.port.GatewayProvider;
 import br.com.fasttique.payment.port.PaymentGatewayPort;
 import br.com.fasttique.payment.port.PaymentGatewayRegistry;
 import br.com.fasttique.payment.port.WebhookVerification;
-import br.com.fasttique.payment.security.CredentialCipher;
+import br.com.fasttique.payment.mercadopago.MercadoPagoCredentialService;
 import br.com.fasttique.sales.domain.Order;
 import br.com.fasttique.sales.repository.OrderRepository;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -36,7 +35,7 @@ public class WebhookIngestionService {
     private final WebhookLogService webhookLogService;
     private final OrderRepository orderRepository;
     private final OrganizationRepository organizationRepository;
-    private final CredentialCipher credentialCipher;
+    private final MercadoPagoCredentialService credentialService;
     private final PaymentConfirmationService confirmationService;
     private final ObjectMapper objectMapper;
 
@@ -44,14 +43,14 @@ public class WebhookIngestionService {
                                    WebhookLogService webhookLogService,
                                    OrderRepository orderRepository,
                                    OrganizationRepository organizationRepository,
-                                   CredentialCipher credentialCipher,
+                                   MercadoPagoCredentialService credentialService,
                                    PaymentConfirmationService confirmationService,
                                    ObjectMapper objectMapper) {
         this.gatewayRegistry = gatewayRegistry;
         this.webhookLogService = webhookLogService;
         this.orderRepository = orderRepository;
         this.organizationRepository = organizationRepository;
-        this.credentialCipher = credentialCipher;
+        this.credentialService = credentialService;
         this.confirmationService = confirmationService;
         this.objectMapper = objectMapper;
     }
@@ -148,8 +147,7 @@ public class WebhookIngestionService {
             return null;
         }
         return organizationRepository.findById(order.getOrganizationId())
-                .map(Organization::getGatewayCredentialsEnc)
-                .map(credentialCipher::decrypt)
+                .map(credentialService::accessToken)
                 .orElse(null);
     }
 

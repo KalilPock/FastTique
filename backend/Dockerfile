@@ -13,6 +13,9 @@ RUN ./mvnw -B -ntp -DskipTests package
 FROM eclipse-temurin:21-jre AS runtime
 WORKDIR /app
 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends wget \
+    && rm -rf /var/lib/apt/lists/*
 RUN groupadd --system fasttique && useradd --system --gid fasttique --home-dir /app fasttique
 
 COPY --from=build /workspace/target/fasttique-backend-*.jar /app/app.jar

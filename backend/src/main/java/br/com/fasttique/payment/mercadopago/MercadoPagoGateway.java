@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -26,6 +27,8 @@ import java.util.Map;
 @Component
 @ConditionalOnProperty(name = "app.payment.mode", havingValue = "mercadopago")
 public class MercadoPagoGateway implements PaymentGatewayPort {
+
+    private static final Duration MINIMUM_GATEWAY_EXPIRATION = Duration.ofMinutes(31);
 
     private final MercadoPagoClient client;
     private final MercadoPagoWebhookVerifier webhookVerifier;
@@ -51,7 +54,9 @@ public class MercadoPagoGateway implements PaymentGatewayPort {
         body.put("description", command.description());
         body.put("payment_method_id", "pix");
         body.put("external_reference", command.orderId().toString());
-        body.put("date_of_expiration", command.expiresAt().toString());
+        if (hasSafeGatewayExpiration(command.expiresAt())) {
+            body.put("date_of_expiration", command.expiresAt().toString());
+        }
         if (command.platformFeeCents() > 0) {
             body.put("application_fee", MoneyFormat.toDecimal(command.platformFeeCents()));
         }
@@ -60,7 +65,8 @@ public class MercadoPagoGateway implements PaymentGatewayPort {
         }
         body.put("payer", payer(command));
 
-        JsonNode response = client.createPayment(command.organizerAccessToken(), body);
+        JsonNode response = client.createPayment(
+                command.organizerAccessToken(), command.orderId().toString(), body);
         String paymentId = response.path("id").asText();
         String copyPaste = response.path("point_of_interaction")
                 .path("transaction_data").path("qr_code").asText(null);
@@ -94,6 +100,13 @@ public class MercadoPagoGateway implements PaymentGatewayPort {
                                              Map<String, String> headers,
                                              Map<String, String> queryParams) {
         return webhookVerifier.verify(rawBody, headers, queryParams);
+    }
+
+    private boolean hasSafeGatewayExpiration(Instant expiresAt) {
+        if (expiresAt == null) {
+            return false;
+        }
+        return expiresAt.isAfter(Instant.now().plus(MINIMUM_GATEWAY_EXPIRATION));
     }
 
     private Map<String, Object> payer(CreatePixChargeCommand command) {

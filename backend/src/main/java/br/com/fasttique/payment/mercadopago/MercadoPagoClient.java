@@ -4,9 +4,11 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
+import java.time.Duration;
 import java.util.Map;
 
 /**
@@ -21,14 +23,18 @@ public class MercadoPagoClient {
 
     public MercadoPagoClient(RestClient.Builder builder,
                              @Value("${app.mercado-pago.base-url:https://api.mercadopago.com}") String baseUrl) {
-        this.restClient = builder.build();
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(Duration.ofSeconds(5));
+        requestFactory.setReadTimeout(Duration.ofSeconds(15));
+        this.restClient = builder.requestFactory(requestFactory).build();
         this.baseUrl = baseUrl.replaceAll("/$", "");
     }
 
-    public JsonNode createPayment(String accessToken, Map<String, Object> body) {
+    public JsonNode createPayment(String accessToken, String idempotencyKey, Map<String, Object> body) {
         return restClient.post()
                 .uri(baseUrl + "/v1/payments")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                .header("X-Idempotency-Key", idempotencyKey)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(body)
                 .retrieve()

@@ -6,6 +6,7 @@ import br.com.fasttique.sales.domain.Order;
 import br.com.fasttique.sales.repository.OrderRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -20,6 +21,7 @@ import java.util.Map;
  * automatically when {@code app.payment.mode=mercadopago}.
  */
 @RestController
+@Profile("!prod")
 @ConditionalOnProperty(name = "app.payment.mode", havingValue = "mock", matchIfMissing = true)
 @RequestMapping("/api/v1/public/dev")
 public class DevMockPaymentController {

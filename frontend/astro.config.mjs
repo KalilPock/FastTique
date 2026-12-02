@@ -42,6 +42,15 @@ export default defineConfig({
     react(),
     AstroPWAIntegration({
       registerType: 'autoUpdate',
+      workbox: {
+        navigateFallback: '/',
+        navigateFallbackDenylist: [
+          /^\/ingresso\//,
+          /^\/e\//,
+          /^\/painel\//,
+          /^\/portaria\//,
+        ],
+      },
       manifest: {
         name: 'FastTique',
         short_name: 'FastTique',

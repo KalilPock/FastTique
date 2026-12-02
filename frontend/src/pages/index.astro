@@ -8,7 +8,9 @@ import '../styles/global.css';
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="FastTique — bilheteria digital Pix-first para microeventos e festivais independentes." />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <title>FastTique</title>
+    {import.meta.env.PROD && <script is:inline src="/registerSW.js"></script>}
   </head>
   <body>
     <main class="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-6 px-6 py-12">

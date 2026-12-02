@@ -21,8 +21,10 @@ const {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#111827" />
     <meta name="description" content={description} />
+    <link rel="manifest" href="/manifest.webmanifest" />
     {noindex && <meta name="robots" content="noindex,nofollow" />}
     <title>{title}</title>
+    {import.meta.env.PROD && <script is:inline src="/registerSW.js"></script>}
   </head>
   <body>
     <slot />

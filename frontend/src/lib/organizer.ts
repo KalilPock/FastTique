@@ -204,7 +204,7 @@ export function issueTickets(
   eventId: string,
   request: IssueTicketsRequest,
 ): Promise<{ items: IssuedTicket[] }> {
-  return api.post<{ items: IssuedTicket[] }>(ticketPath(eventId), request);
+  return api.post<{ items: IssuedTicket[] }>(ticketPath(eventId), request, { timeoutMs: 30_000 });
 }
 
 export function cancelTicket(

@@ -1,9 +1,11 @@
 package br.com.fasttique.sales.service;
 
+import br.com.fasttique.payment.mercadopago.MercadoPagoExpirationCancellationService;
 import br.com.fasttique.sales.domain.Order;
 import br.com.fasttique.sales.repository.OrderRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -20,11 +22,14 @@ public class OrderExpirationJob {
 
     private final OrderRepository orderRepository;
     private final OrderExpirationService expirationService;
+    private final ObjectProvider<MercadoPagoExpirationCancellationService> cancellationServices;
 
     public OrderExpirationJob(OrderRepository orderRepository,
-                              OrderExpirationService expirationService) {
+                              OrderExpirationService expirationService,
+                              ObjectProvider<MercadoPagoExpirationCancellationService> cancellationServices) {
         this.orderRepository = orderRepository;
         this.expirationService = expirationService;
+        this.cancellationServices = cancellationServices;
     }
 
     @Scheduled(fixedDelayString = "${app.sales.expiration-interval-ms:30000}")
@@ -32,7 +37,13 @@ public class OrderExpirationJob {
         List<Order> expired = orderRepository.findExpiredPending(Instant.now());
         for (Order order : expired) {
             try {
-                expirationService.expire(order.getId());
+                if (expirationService.expire(order.getId())) {
+                    MercadoPagoExpirationCancellationService cancellation =
+                            cancellationServices.getIfAvailable();
+                    if (cancellation != null) {
+                        cancellation.cancel(order);
+                    }
+                }
             } catch (RuntimeException exception) {
                 log.warn("Falha ao expirar pedido {}: {}", order.getId(), exception.getMessage());
             }

@@ -19,8 +19,11 @@ import java.util.UUID;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.equalToJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.put;
+import static com.github.tomakehurst.wiremock.client.WireMock.putRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -75,6 +78,23 @@ class MercadoPagoGatewayTest {
 
         mercadoPago.server().verify(postRequestedFor(urlEqualTo("/v1/payments"))
                 .withHeader("X-Idempotency-Key", equalTo(orderId.toString())));
+    }
+
+    @Test
+    void cancelsPaymentWithCancelledStatus() {
+        mercadoPago.server().stubFor(put(urlEqualTo("/v1/payments/mp-1"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                                {"id":"mp-1","status":"cancelled"}
+                                """)));
+
+        gateway.cancelPayment("mp-1", "access-token");
+
+        mercadoPago.server().verify(putRequestedFor(urlEqualTo("/v1/payments/mp-1"))
+                .withHeader("Authorization", equalTo("Bearer access-token"))
+                .withRequestBody(equalToJson("{\"status\":\"cancelled\"}")));
     }
 
     private String lastRequest() {

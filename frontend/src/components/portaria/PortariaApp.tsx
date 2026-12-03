@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react';
 import { clearSession, getCurrentUser, type AuthUser } from '../../lib/auth';
 import { fetchSnapshot, manualCheckIn, scan, type DoorSnapshot, type ScanResponse, type Totals } from '../../lib/portaria';
-import { loadSnapshot, saveSnapshot, markConsumed, isConsumed, enqueueAction, queueSize } from '../../lib/offline/db';
+import {
+  loadSnapshot,
+  saveSnapshot,
+  markConsumed,
+  isConsumed,
+  enqueueAction,
+  queueSize,
+  wipeLocalData,
+} from '../../lib/offline/db';
 import { syncOfflineQueue } from '../../lib/offline/sync';
 import { sha256Hex } from '../../lib/offline/hash';
 import { findTicketByHash } from "../../lib/offline/snapshot";
@@ -225,6 +233,21 @@ export default function PortariaApp() {
     }
   }
 
+  async function handleLogout() {
+    if (eventId) {
+      const pending = await queueSize(eventId);
+      setQueueCount(pending);
+      if (pending > 0) {
+        setTab('sync');
+        setMessage(`Há ${pending} ação(ões) pendente(s). Sincronize antes de sair.`);
+        return;
+      }
+    }
+    await wipeLocalData();
+    clearSession();
+    window.location.assign('/entrar');
+  }
+
   if (user === undefined) {
     return <p className="px-5 py-10 text-center text-sm text-slate-500">Carregando portaria…</p>;
   }
@@ -246,10 +269,7 @@ export default function PortariaApp() {
         </div>
         <button
           type="button"
-          onClick={() => {
-            clearSession();
-            window.location.assign('/entrar');
-          }}
+          onClick={() => void handleLogout()}
           className="rounded-card border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700"
         >
           Sair
@@ -275,12 +295,8 @@ export default function PortariaApp() {
       </nav>
 
       <div className="mt-4 space-y-4">
-        {tab === 'scan' && (
-          <>
-            <Scanner onScan={handleScan} />
-            <ScanFeedback outcome={outcome} message={message} />
-          </>
-        )}
+        <ScanFeedback outcome={outcome} message={message} />
+        {tab === 'scan' && <Scanner onScan={handleScan} />}
         {tab === 'search' && (
           <SearchPanel eventId={eventId} snapshot={snapshot} onManualCheckIn={handleManualCheckIn} />
         )}

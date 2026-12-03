@@ -61,6 +61,11 @@ export default function PixPayment({ initial, onPaid, onExpired }: Props) {
         <p className="text-sm text-slate-600">
           A reserva foi liberada e os ingressos voltaram para o estoque. Você pode tentar de novo.
         </p>
+        {status === 'EXPIRED' && (
+          <p className="rounded-card bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">
+            Se você já pagou este Pix, não pague de novo: fale com o organizador.
+          </p>
+        )}
         <button
           type="button"
           onClick={onExpired}

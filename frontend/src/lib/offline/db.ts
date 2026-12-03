@@ -102,3 +102,14 @@ export async function clearAllQueue(eventId: string): Promise<void> {
   const items = await listQueue(eventId);
   await clearQueue(eventId, items.map((item) => item.clientEventId));
 }
+
+export async function wipeLocalData(): Promise<void> {
+  const database = await db();
+  const tx = database.transaction(['snapshots', 'consumed', 'queue'], 'readwrite');
+  await Promise.all([
+    tx.objectStore('snapshots').clear(),
+    tx.objectStore('consumed').clear(),
+    tx.objectStore('queue').clear(),
+  ]);
+  await tx.done;
+}

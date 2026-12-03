@@ -193,7 +193,10 @@ export default function CourtesyManager({ eventId }: Props) {
       if (cause instanceof ApiError) {
         setError(errorMessages[cause.code] ?? cause.message);
       } else {
-        setError('Não foi possível emitir as cortesias. Tente novamente.');
+        setError(
+          'Não foi possível confirmar a emissão. Confira a lista de cortesias antes de tentar novamente.',
+        );
+        setReloadTicketsKey((key) => key + 1);
       }
     } finally {
       setSubmitting(false);

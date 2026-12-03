@@ -158,9 +158,16 @@ function OrderContent({ order, token }: { order: PublicOrder; token: string }) {
       )}
 
       {(order.status === 'EXPIRED' || order.status === 'CANCELLED' || order.status === 'REFUNDED') && (
-        <p className="rounded-card bg-slate-100 px-4 py-3 text-sm text-slate-700">
-          Este pedido não está mais ativo. Se você acredita que houve um erro, procure o organizador.
-        </p>
+        <div className="space-y-2">
+          <p className="rounded-card bg-slate-100 px-4 py-3 text-sm text-slate-700">
+            Este pedido não está mais ativo. Se você acredita que houve um erro, procure o organizador.
+          </p>
+          {order.status === 'EXPIRED' && (
+            <p className="rounded-card bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">
+              Se você já pagou este Pix, não pague de novo: fale com o organizador.
+            </p>
+          )}
+        </div>
       )}
 
       {(order.kind === 'COURTESY' || order.status === 'PAID') && (

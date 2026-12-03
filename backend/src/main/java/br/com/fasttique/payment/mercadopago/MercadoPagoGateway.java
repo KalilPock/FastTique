@@ -102,6 +102,10 @@ public class MercadoPagoGateway implements PaymentGatewayPort {
         return webhookVerifier.verify(rawBody, headers, queryParams);
     }
 
+    public void cancelPayment(String gatewayPaymentId, String organizerAccessToken) {
+        client.cancelPayment(organizerAccessToken, gatewayPaymentId);
+    }
+
     private boolean hasSafeGatewayExpiration(Instant expiresAt) {
         if (expiresAt == null) {
             return false;

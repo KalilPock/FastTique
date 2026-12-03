@@ -221,12 +221,19 @@ export default function OrdersContingency({ eventId }: Props) {
                 setMessage('Ingressos emitidos para o pagamento tardio.');
               })
             }
-            onRefund={() =>
-              run(order.orderId, async () => {
+            onRefund={() => {
+              if (
+                !window.confirm(
+                  `Marcar o pedido de ${order.buyerName} como estornado? Essa ação não devolve o ingresso automaticamente.`,
+                )
+              ) {
+                return;
+              }
+              void run(order.orderId, async () => {
                 await resolveLatePayment(eventId, order.orderId, 'MARK_REFUNDED');
                 setMessage('Pedido marcado como estornado.');
-              })
-            }
+              });
+            }}
           />
         ))}
 

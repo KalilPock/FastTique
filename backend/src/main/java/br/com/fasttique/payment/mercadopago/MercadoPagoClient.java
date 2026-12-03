@@ -48,4 +48,14 @@ public class MercadoPagoClient {
                 .retrieve()
                 .body(JsonNode.class);
     }
+
+    public JsonNode cancelPayment(String accessToken, String paymentId) {
+        return restClient.put()
+                .uri(baseUrl + "/v1/payments/{id}", paymentId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("status", "cancelled"))
+                .retrieve()
+                .body(JsonNode.class);
+    }
 }

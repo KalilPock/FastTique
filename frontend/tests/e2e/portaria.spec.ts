@@ -71,5 +71,5 @@ test('portaria: smoke tabs and door counter', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Favo Sonoro' })).toBeVisible();
   await page.getByRole('tab', { name: 'Porta' }).click();
   await page.getByRole('button', { name: '+1' }).click();
-  await expect(page.getByText('1', { exact: true })).toBeVisible();
+  await expect(page.getByText('Porta', { exact: true }).locator('..').getByText('1', { exact: true })).toBeVisible();
 });

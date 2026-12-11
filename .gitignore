@@ -1,6 +1,8 @@
 # Node / Frontend
 node_modules/
 dist/
+test-results/
+playwright-report/
 .astro/
 .env
 .env.*

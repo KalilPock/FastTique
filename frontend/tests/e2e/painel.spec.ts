@@ -96,7 +96,7 @@ test('painel: dashboard, courtesy QR and list-only', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Favo Sonoro' })).toBeVisible();
   await expect(page.getByText(/R\$\s*100,00/)).toBeVisible();
   await expect(page.getByText(/R\$\s*94,01/)).toBeVisible();
-  await expect(page.getByText('Total de entradas')).toBeVisible();
+  await expect(page.getByText('Total de entradas', { exact: true })).toBeVisible();
   await expect(page.getByText('12', { exact: true })).toBeVisible();
 
   await page.getByRole('tab', { name: 'Cortesias' }).click();
@@ -119,7 +119,7 @@ test('painel: dashboard, courtesy QR and list-only', async ({ page }) => {
   await page.getByRole('button', { name: 'Emitir ingressos' }).click();
 
   await expect(page.getByText('Ana Backstage')).toBeVisible();
-  await expect(page.getByText(/LIST_ONLY/)).toBeVisible();
+  await expect(page.getByText(/ARTIST · LIST_ONLY · VALID/)).toBeVisible();
 });
 
 test('painel: redirects to login without a session', async ({ page }) => {

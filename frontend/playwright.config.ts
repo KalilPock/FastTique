@@ -8,6 +8,7 @@ export default defineConfig({
     baseURL: 'http://localhost:4321',
     trace: 'retain-on-failure',
     ...devices['iPhone 13'],
+    defaultBrowserType: 'chromium',
   },
   webServer: {
     command: 'npm run dev -- --port 4321',

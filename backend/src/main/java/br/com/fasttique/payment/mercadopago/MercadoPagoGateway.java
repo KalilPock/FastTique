@@ -14,9 +14,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -84,7 +82,7 @@ public class MercadoPagoGateway implements PaymentGatewayPort {
         JsonNode response = client.getPayment(organizerAccessToken, gatewayPaymentId);
         int amountCents = MoneyFormat.fromDecimal(
                 response.path("transaction_amount").decimalValue());
-        Integer gatewayFee = sumFeeDetails(response.path("fee_details"));
+        Integer gatewayFee = gatewayFeeCents(response, amountCents);
         String approvedAt = response.path("date_approved").asText(null);
         return new GatewayPayment(
                 response.path("id").asText(gatewayPaymentId),
@@ -129,17 +127,39 @@ public class MercadoPagoGateway implements PaymentGatewayPort {
         return payer;
     }
 
-    private Integer sumFeeDetails(JsonNode feeDetails) {
+    /**
+     * Fees borne by the organizer only. Buyer-paid fees (pix fee charged on top of
+     * the ticket price) must never reduce the organizer's net. Prefers the
+     * authoritative {@code transaction_details.net_received_amount}, falling back
+     * to {@code fee_details} filtered by {@code fee_payer}.
+     */
+    private Integer gatewayFeeCents(JsonNode response, int amountCents) {
+        Integer fromDetails = sumSellerFeeDetails(response.path("fee_details"));
+        if (fromDetails != null) {
+            return fromDetails;
+        }
+        JsonNode netReceived = response.path("transaction_details").path("net_received_amount");
+        if (netReceived.isNumber()) {
+            int netCents = MoneyFormat.fromDecimal(netReceived.decimalValue());
+            int applicationFeeCents = MoneyFormat.fromDecimal(
+                    response.path("application_fee").decimalValue());
+            int sellerFee = amountCents - netCents - applicationFeeCents;
+            return sellerFee > 0 ? sellerFee : null;
+        }
+        return null;
+    }
+
+    private Integer sumSellerFeeDetails(JsonNode feeDetails) {
         if (!feeDetails.isArray()) {
             return null;
         }
         int total = 0;
-        List<Integer> values = new ArrayList<>();
         for (JsonNode detail : feeDetails) {
-            values.add(MoneyFormat.fromDecimal(detail.path("amount").decimalValue()));
-        }
-        for (Integer value : values) {
-            total += value;
+            String payer = detail.path("fee_payer").asText("").toLowerCase(java.util.Locale.ROOT);
+            if (payer.equals("buyer") || payer.equals("payer")) {
+                continue;
+            }
+            total += MoneyFormat.fromDecimal(detail.path("amount").decimalValue());
         }
         return total;
     }

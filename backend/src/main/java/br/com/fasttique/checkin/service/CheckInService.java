@@ -39,15 +39,18 @@ public class CheckInService {
 
     private final TicketRepository ticketRepository;
     private final CheckInAttemptRepository checkInAttemptRepository;
+    private final CheckInAttemptRecorder attemptRecorder;
     private final UserRepository userRepository;
     private final TenantGuard tenantGuard;
 
     public CheckInService(TicketRepository ticketRepository,
                           CheckInAttemptRepository checkInAttemptRepository,
+                          CheckInAttemptRecorder attemptRecorder,
                           UserRepository userRepository,
                           TenantGuard tenantGuard) {
         this.ticketRepository = ticketRepository;
         this.checkInAttemptRepository = checkInAttemptRepository;
+        this.attemptRecorder = attemptRecorder;
         this.userRepository = userRepository;
         this.tenantGuard = tenantGuard;
     }
@@ -117,34 +120,47 @@ public class CheckInService {
         Optional<Ticket> located = locate(eventId, qrToken, ticketId);
         if (updated == 1) {
             Ticket ticket = located.orElse(null);
-            record(event.getOrganizationId(), eventId, ticket, null, operatorUserId, deviceId,
-                    clientEventId, source, CheckInResult.ADMITTED, false, now);
-            return new ScanOutcome(CheckInResult.ADMITTED.name(), view(ticket), null, false);
+            return recordOrReplay(event.getOrganizationId(), eventId, ticket, null, operatorUserId, deviceId,
+                    clientEventId, source, CheckInResult.ADMITTED, now,
+                    new ScanOutcome(CheckInResult.ADMITTED.name(), view(ticket), null, false));
         }
 
         if (located.isEmpty()) {
-            record(event.getOrganizationId(), eventId, null, qrToken, operatorUserId, deviceId,
-                    clientEventId, source, CheckInResult.NOT_FOUND, false, now);
-            return new ScanOutcome(CheckInResult.NOT_FOUND.name(), null, null, false);
+            return recordOrReplay(event.getOrganizationId(), eventId, null, qrToken, operatorUserId, deviceId,
+                    clientEventId, source, CheckInResult.NOT_FOUND, now,
+                    new ScanOutcome(CheckInResult.NOT_FOUND.name(), null, null, false));
         }
 
         Ticket ticket = located.get();
         if (ticket.getStatus() == TicketStatus.CHECKED_IN) {
             FirstCheckIn first = firstCheckIn(ticket);
-            record(event.getOrganizationId(), eventId, ticket, null, operatorUserId, deviceId,
-                    clientEventId, source, CheckInResult.ALREADY_USED, false, now);
-            return new ScanOutcome(CheckInResult.ALREADY_USED.name(), view(ticket), first, false);
+            return recordOrReplay(event.getOrganizationId(), eventId, ticket, null, operatorUserId, deviceId,
+                    clientEventId, source, CheckInResult.ALREADY_USED, now,
+                    new ScanOutcome(CheckInResult.ALREADY_USED.name(), view(ticket), first, false));
         }
 
         if (ticket.getStatus() == TicketStatus.CANCELLED) {
-            record(event.getOrganizationId(), eventId, ticket, null, operatorUserId, deviceId,
-                    clientEventId, source, CheckInResult.CANCELLED, false, now);
-            return new ScanOutcome(CheckInResult.CANCELLED.name(), view(ticket), null, false);
+            return recordOrReplay(event.getOrganizationId(), eventId, ticket, null, operatorUserId, deviceId,
+                    clientEventId, source, CheckInResult.CANCELLED, now,
+                    new ScanOutcome(CheckInResult.CANCELLED.name(), view(ticket), null, false));
         }
 
-        record(event.getOrganizationId(), eventId, ticket, null, operatorUserId, deviceId,
-                clientEventId, source, CheckInResult.NOT_FOUND, false, now);
-        return new ScanOutcome(CheckInResult.NOT_FOUND.name(), view(ticket), null, false);
+        return recordOrReplay(event.getOrganizationId(), eventId, ticket, null, operatorUserId, deviceId,
+                clientEventId, source, CheckInResult.NOT_FOUND, now,
+                new ScanOutcome(CheckInResult.NOT_FOUND.name(), view(ticket), null, false));
+    }
+
+    private ScanOutcome recordOrReplay(UUID organizationId, UUID eventId, Ticket ticket, String qrTokenPresented,
+                                       UUID operatorUserId, String deviceId, UUID clientEventId,
+                                       CheckInSource source, CheckInResult result, Instant scannedAt,
+                                       ScanOutcome computedOutcome) {
+        CheckInAttemptRecorder.RecordedAttempt recorded = attemptRecorder.record(organizationId, eventId,
+                ticket == null ? null : ticket.getId(), qrTokenPresented, operatorUserId, deviceId,
+                clientEventId, source, result, false, scannedAt);
+        if (!recorded.inserted()) {
+            return replayOutcome(eventId, recorded.attempt());
+        }
+        return computedOutcome;
     }
 
     private ScanOutcome replayOutcome(UUID eventId, CheckInAttempt attempt) {
@@ -160,25 +176,6 @@ public class CheckInService {
             return ticketRepository.findByIdAndEventId(ticketId, eventId);
         }
         return ticketRepository.findByEventIdAndQrToken(eventId, qrToken);
-    }
-
-    private CheckInAttempt record(UUID organizationId, UUID eventId, Ticket ticket, String qrTokenPresented,
-                                  UUID operatorUserId, String deviceId, UUID clientEventId,
-                                  CheckInSource source, CheckInResult result, boolean locallyValidated,
-                                  Instant scannedAt) {
-        CheckInAttempt attempt = new CheckInAttempt();
-        attempt.setOrganizationId(organizationId);
-        attempt.setEventId(eventId);
-        attempt.setTicketId(ticket == null ? null : ticket.getId());
-        attempt.setQrTokenPresented(qrTokenPresented);
-        attempt.setOperatorUserId(operatorUserId);
-        attempt.setDeviceId(deviceId);
-        attempt.setClientEventId(clientEventId);
-        attempt.setSource(source);
-        attempt.setResult(result);
-        attempt.setLocallyValidated(locallyValidated);
-        attempt.setScannedAt(scannedAt);
-        return checkInAttemptRepository.save(attempt);
     }
 
     private FirstCheckIn firstCheckIn(Ticket ticket) {

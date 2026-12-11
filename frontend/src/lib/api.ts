@@ -8,13 +8,21 @@
  */
 import { authHeader } from './auth';
 
-const DEFAULT_BASE_URL = 'http://localhost:8081/api/v1';
+const DEV_BASE_URL = 'http://localhost:8081/api/v1';
 
-export const API_BASE_URL: string = (
+const configuredBaseUrl = (
   (import.meta.env.PUBLIC_API_URL as string | undefined) ||
   (import.meta.env.PUBLIC_API_BASE_URL as string | undefined) ||
-  DEFAULT_BASE_URL
-).replace(/\/$/, '');
+  ''
+).trim();
+
+if (!configuredBaseUrl && !import.meta.env.DEV) {
+  throw new Error(
+    'PUBLIC_API_URL is required for production builds (e.g. https://api.example.com/api/v1).',
+  );
+}
+
+export const API_BASE_URL: string = (configuredBaseUrl || DEV_BASE_URL).replace(/\/+$/, '');
 
 export interface ApiProblem {
   type: string;

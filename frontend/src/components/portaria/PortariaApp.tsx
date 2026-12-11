@@ -1,15 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { clearSession, getCurrentUser, type AuthUser } from '../../lib/auth';
 import { fetchSnapshot, manualCheckIn, scan, type DoorSnapshot, type ScanResponse, type Totals } from '../../lib/portaria';
 import {
   loadSnapshot,
   saveSnapshot,
   markConsumed,
-  isConsumed,
+  consumeAndEnqueue,
   enqueueAction,
   queueSize,
   wipeLocalData,
 } from '../../lib/offline/db';
+import { getOrCreateDeviceId } from '../../lib/offline/device';
 import { syncOfflineQueue } from '../../lib/offline/sync';
 import { sha256Hex } from '../../lib/offline/hash';
 import { findTicketByHash } from "../../lib/offline/snapshot";
@@ -25,7 +26,7 @@ type Tab = 'scan' | 'search' | 'door' | 'sync';
 export default function PortariaApp() {
   const [user, setUser] = useState<AuthUser | null | undefined>(undefined);
   const [eventId, setEventId] = useState('');
-  const [deviceId] = useState(() => `portaria-${Math.random().toString(36).slice(2, 8)}`);
+  const [deviceId] = useState(() => getOrCreateDeviceId());
   const [tab, setTab] = useState<Tab>('scan');
   const [snapshot, setSnapshot] = useState<DoorSnapshot | null>(null);
   const [etag, setEtag] = useState<string | null>(null);
@@ -107,7 +108,7 @@ export default function PortariaApp() {
     void queueSize(eventId).then(setQueueCount);
   }, [eventId, conflicts, syncBusy]);
 
-  async function handleScan(value: string) {
+  const handleScan = useCallback(async (value: string) => {
     setMessage(null);
     const clientEventId = crypto.randomUUID();
 
@@ -134,20 +135,25 @@ export default function PortariaApp() {
         setOutcome(null);
         return;
       }
-      if (ticket.status === 'CHECKED_IN' || (await isConsumed(eventId, ticket.id))) {
+      if (ticket.status === 'CHECKED_IN') {
         setMessage('Já utilizado.');
         playSound('negado');
         setOutcome(null);
         return;
       }
-      await markConsumed(eventId, ticket.id);
-      await enqueueAction(eventId, {
+      const accepted = await consumeAndEnqueue(eventId, ticket.id, {
         type: 'CHECKIN',
         clientEventId,
         qrToken: value,
         scannedAt: new Date().toISOString(),
         locallyValidated: true,
       });
+      if (!accepted) {
+        setMessage('Já utilizado.');
+        playSound('negado');
+        setOutcome(null);
+        return;
+      }
       setQueueCount((count) => count + 1);
       setMessage('Liberado (offline)');
       playSound('liberado');
@@ -161,7 +167,7 @@ export default function PortariaApp() {
       setMessage('Não foi possível validar offline.');
       playSound('negado');
     }
-  }
+  }, [online, eventId, deviceId, snapshot]);
 
   async function handleManualCheckIn(ticketId: string) {
     const clientEventId = crypto.randomUUID();
@@ -178,15 +184,19 @@ export default function PortariaApp() {
     }
 
     const ticket = snapshot?.tickets.find((item) => item.id === ticketId);
-    if (ticket && ticket.status === 'VALID' && !(await isConsumed(eventId, ticketId))) {
-      await markConsumed(eventId, ticketId);
-      await enqueueAction(eventId, {
+    if (ticket && ticket.status === 'VALID') {
+      const accepted = await consumeAndEnqueue(eventId, ticketId, {
         type: 'CHECKIN_MANUAL',
         clientEventId,
         ticketId,
         scannedAt: new Date().toISOString(),
         locallyValidated: true,
       });
+      if (!accepted) {
+        setMessage('Já utilizado.');
+        playSound('negado');
+        return;
+      }
       setQueueCount((count) => count + 1);
       setMessage('Check-in manual enfileirado (offline).');
       playSound('liberado');

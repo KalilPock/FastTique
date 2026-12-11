@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createScanGate } from '../../lib/offline/scanGate';
 
 interface Props {
   onScan: (value: string) => void;
@@ -7,8 +8,12 @@ interface Props {
 
 export default function Scanner({ onScan, disabled }: Props) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const onScanRef = useRef(onScan);
+  const gateRef = useRef(createScanGate());
   const [error, setError] = useState<string | null>(null);
   const [manual, setManual] = useState('');
+
+  onScanRef.current = onScan;
 
   useEffect(() => {
     if (disabled || !videoRef.current) {
@@ -32,8 +37,8 @@ export default function Scanner({ onScan, disabled }: Props) {
               typeof result === 'string'
                 ? result
                 : (result as { data?: string })?.data ?? '';
-            if (value) {
-              onScan(value);
+            if (value && gateRef.current.accept(value)) {
+              onScanRef.current(value);
             }
           },
           { preferredCamera: 'environment' },
@@ -48,13 +53,13 @@ export default function Scanner({ onScan, disabled }: Props) {
       active = false;
       scanner?.destroy();
     };
-  }, [disabled, onScan]);
+  }, [disabled]);
 
   function submitManual(event: React.FormEvent) {
     event.preventDefault();
     const value = manual.trim();
-    if (value) {
-      onScan(value);
+    if (value && gateRef.current.accept(value)) {
+      onScanRef.current(value);
       setManual('');
     }
   }

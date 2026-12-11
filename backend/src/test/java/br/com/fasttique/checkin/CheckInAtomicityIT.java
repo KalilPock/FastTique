@@ -5,6 +5,7 @@ import br.com.fasttique.auth.domain.UserRole;
 import br.com.fasttique.catalog.domain.Event;
 import br.com.fasttique.catalog.domain.Organization;
 import br.com.fasttique.checkin.service.CheckInService;
+import br.com.fasttique.checkin.repository.CheckInAttemptRepository;
 import br.com.fasttique.common.tenant.TenantContext;
 import br.com.fasttique.common.util.TokenGenerator;
 import br.com.fasttique.payment.port.GatewayProvider;
@@ -46,6 +47,9 @@ class CheckInAtomicityIT extends PostgresSpringSupport {
 
     @Autowired
     private TenantContext tenantContext;
+
+    @Autowired
+    private CheckInAttemptRepository checkInAttemptRepository;
 
     @AfterEach
     void clearTenant() {
@@ -93,6 +97,51 @@ class CheckInAtomicityIT extends PostgresSpringSupport {
             Ticket stored = tickets.findById(ticket.getId()).orElseThrow();
             assertEquals(TicketStatus.CHECKED_IN, stored.getStatus());
             assertNotNull(stored.getCheckedInBy());
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void concurrentSameClientEventIsIdempotentWithoutServerError() throws Exception {
+        Fixture fixture = fixture();
+        Ticket ticket = newTicket(fixture.event(), "Maria da Silva", "12345678909",
+                TicketCategory.COURTESY, IssuanceMode.QR, TokenGenerator.newUuid());
+        UUID organizationId = fixture.event().getOrganizationId();
+        UUID clientEventId = UUID.randomUUID();
+
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<CheckInService.ScanOutcome>> futures = new ArrayList<>();
+        try {
+            for (int index = 0; index < 2; index++) {
+                futures.add(pool.submit(() -> {
+                    tenantContext.setOrganizationId(organizationId);
+                    try {
+                        ready.countDown();
+                        start.await(10, TimeUnit.SECONDS);
+                        return checkInService.scan(fixture.event().getId(),
+                                fixture.operatorOne().getId(), "portaria-1", clientEventId, ticket.getQrToken());
+                    } finally {
+                        tenantContext.clear();
+                    }
+                }));
+            }
+
+            assertTrue(ready.await(10, TimeUnit.SECONDS));
+            start.countDown();
+
+            List<CheckInService.ScanOutcome> outcomes = new ArrayList<>();
+            for (Future<CheckInService.ScanOutcome> future : futures) {
+                outcomes.add(future.get(30, TimeUnit.SECONDS));
+            }
+
+            assertTrue(outcomes.stream().allMatch(o -> "ADMITTED".equals(o.result())));
+            assertEquals(1, outcomes.stream().filter(o -> !o.replayed()).count());
+            assertEquals(1, checkInAttemptRepository
+                    .findByDeviceIdAndClientEventId("portaria-1", clientEventId)
+                    .map(attempt -> 1).orElse(0));
         } finally {
             pool.shutdownNow();
         }

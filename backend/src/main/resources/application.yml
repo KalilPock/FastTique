@@ -64,6 +64,15 @@ app:
     from-email: ${BREVO_FROM_EMAIL:ingressos@fasttique.com.br}
     from-name: ${BREVO_FROM_NAME:FastTique Ingressos}
   frontend-url: ${FRONTEND_URL:http://localhost:4321}
+  webhook:
+    retention-days: ${WEBHOOK_RETENTION_DAYS:90}
+    retention-cron: ${WEBHOOK_RETENTION_CRON:0 30 3 * * *}
+  sales:
+    reconciliation-enabled: ${RECONCILIATION_ENABLED:true}
+    reconciliation-interval-ms: ${RECONCILIATION_INTERVAL_MS:120000}
+    reconciliation-min-age-seconds: ${RECONCILIATION_MIN_AGE_SECONDS:60}
+    reconciliation-late-window-seconds: ${RECONCILIATION_LATE_WINDOW_SECONDS:86400}
+    reconciliation-batch-size: ${RECONCILIATION_BATCH_SIZE:50}
   ops:
     discord-webhook: ${DISCORD_WEBHOOK:}
   cors:

@@ -36,7 +36,7 @@ public class WebhookIngestionService {
     private final OrderRepository orderRepository;
     private final OrganizationRepository organizationRepository;
     private final MercadoPagoCredentialService credentialService;
-    private final PaymentConfirmationService confirmationService;
+    private final PaymentStatusApplier statusApplier;
     private final ObjectMapper objectMapper;
 
     public WebhookIngestionService(PaymentGatewayRegistry gatewayRegistry,
@@ -44,14 +44,14 @@ public class WebhookIngestionService {
                                    OrderRepository orderRepository,
                                    OrganizationRepository organizationRepository,
                                    MercadoPagoCredentialService credentialService,
-                                   PaymentConfirmationService confirmationService,
+                                   PaymentStatusApplier statusApplier,
                                    ObjectMapper objectMapper) {
         this.gatewayRegistry = gatewayRegistry;
         this.webhookLogService = webhookLogService;
         this.orderRepository = orderRepository;
         this.organizationRepository = organizationRepository;
         this.credentialService = credentialService;
-        this.confirmationService = confirmationService;
+        this.statusApplier = statusApplier;
         this.objectMapper = objectMapper;
     }
 
@@ -99,7 +99,7 @@ public class WebhookIngestionService {
             }
             orderId = order.getId();
 
-            WebhookOutcome outcome = apply(order, payment);
+            WebhookOutcome outcome = statusApplier.apply(order, payment);
             WebhookProcessingStatus status = switch (outcome) {
                 case PROCESSED -> WebhookProcessingStatus.PROCESSED;
                 case DUPLICATE -> WebhookProcessingStatus.DUPLICATE;
@@ -114,24 +114,6 @@ public class WebhookIngestionService {
                     exception.getClass().getSimpleName() + ": " + exception.getMessage(), orderId);
             throw exception;
         }
-    }
-
-    private WebhookOutcome apply(Order order, GatewayPayment payment) {
-        String status = payment.status() == null ? "" : payment.status();
-        if ("approved".equals(status)) {
-            return switch (confirmationService.confirm(order.getId(), payment)) {
-                case PAID -> WebhookOutcome.PROCESSED;
-                case PAID_LATE -> WebhookOutcome.MANUAL_REVIEW;
-                case ALREADY_PROCESSED -> WebhookOutcome.DUPLICATE;
-                case AMOUNT_MISMATCH -> WebhookOutcome.MANUAL_REVIEW;
-                case REFUNDED, IGNORED -> WebhookOutcome.IGNORED;
-            };
-        }
-        if ("refunded".equals(status) || "charged_back".equals(status)) {
-            confirmationService.refund(order.getId(), "Webhook do gateway: " + status);
-            return WebhookOutcome.PROCESSED;
-        }
-        return WebhookOutcome.IGNORED;
     }
 
     private Order findByExternalReference(String externalReference) {

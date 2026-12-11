@@ -25,6 +25,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.put;
 import static com.github.tomakehurst.wiremock.client.WireMock.putRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -95,6 +96,36 @@ class MercadoPagoGatewayTest {
         mercadoPago.server().verify(putRequestedFor(urlEqualTo("/v1/payments/mp-1"))
                 .withHeader("Authorization", equalTo("Bearer access-token"))
                 .withRequestBody(equalToJson("{\"status\":\"cancelled\"}")));
+    }
+
+    @Test
+    void excludesBuyerPaidFeesFromOrganizerGatewayFee() {
+        mercadoPago.stubGetPayment("mp-1", """
+                {"id":"mp-1","status":"approved","transaction_amount":100.00,
+                 "external_reference":"order-1","date_approved":"2026-01-01T12:00:00Z",
+                 "fee_details":[
+                   {"amount":5.00,"fee_payer":"buyer"},
+                   {"amount":2.00,"fee_payer":"seller"}
+                 ]}
+                """);
+
+        var payment = gateway.fetchPayment("mp-1", "access-token");
+
+        assertEquals(200, payment.gatewayFeeCents());
+    }
+
+    @Test
+    void fallsBackToNetReceivedAmountWhenFeeDetailsAreMissing() {
+        mercadoPago.stubGetPayment("mp-1", """
+                {"id":"mp-1","status":"approved","transaction_amount":100.00,
+                 "application_fee":5.00,"external_reference":"order-1",
+                 "date_approved":"2026-01-01T12:00:00Z",
+                 "transaction_details":{"net_received_amount":93.00}}
+                """);
+
+        var payment = gateway.fetchPayment("mp-1", "access-token");
+
+        assertEquals(200, payment.gatewayFeeCents());
     }
 
     private String lastRequest() {

@@ -7,5 +7,6 @@ public enum WebhookProcessingStatus {
     IGNORED,
     REJECTED_SIGNATURE,
     MANUAL_REVIEW,
-    FAILED
+    FAILED,
+    REDACTED
 }

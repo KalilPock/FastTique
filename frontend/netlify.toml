@@ -6,6 +6,11 @@
   NODE_VERSION = "22"
 
 [[redirects]]
+  from = "/e/*"
+  to = "/e/index.html"
+  status = 200
+
+[[redirects]]
   from = "/ingresso/*"
   to = "/ingresso/index.html"
   status = 200

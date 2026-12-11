@@ -77,6 +77,36 @@ export async function enqueueAction(eventId: string, item: SyncItem): Promise<vo
   await database.put('queue', record);
 }
 
+/**
+ * Atomically marks a ticket as consumed and enqueues its check-in in a single
+ * IndexedDB transaction (P1.11). Returns false when the ticket was already
+ * consumed, so two concurrent scans cannot enqueue duplicates.
+ */
+export async function consumeAndEnqueue(
+  eventId: string,
+  ticketId: string,
+  item: SyncItem,
+): Promise<boolean> {
+  const database = await db();
+  const tx = database.transaction(['consumed', 'queue'], 'readwrite');
+  const consumedStore = tx.objectStore('consumed');
+  const existing = await consumedStore.get([eventId, ticketId]);
+  if (existing) {
+    await tx.done;
+    return false;
+  }
+  await consumedStore.put({ eventId, ticketId, consumedAt: new Date().toISOString() });
+  const record: QueueRecord = {
+    id: item.clientEventId,
+    eventId,
+    item,
+    createdAt: new Date().toISOString(),
+  };
+  await tx.objectStore('queue').put(record);
+  await tx.done;
+  return true;
+}
+
 export async function listQueue(eventId: string): Promise<SyncItem[]> {
   const database = await db();
   const records = (await database.getAllFromIndex('queue', 'byEvent', eventId)) as QueueRecord[];

@@ -40,7 +40,7 @@ As regras arquiteturais, restrições de escopo e gates obrigatórios (testes de
 
 ## Status do Projeto
 
-MVP implementado (Fases 1–7 concluídas). Backend: `./mvnw test` (66 testes verdes). Frontend: `npm run typecheck && npm run test -- --passWithNoTests && npm run build` (verde).
+MVP implementado (Fases 1–7 concluídas) e hardening P1 aplicado (reconciliação de pagamentos, webhook limitado/redigido, idempotência de check-in, CORS/rotas dinâmicas). Backend: `./mvnw test` (94 testes verdes). Frontend: `npm run typecheck && npm run test && npm run build` (15 testes, verde). Pendente: validação manual em Sandbox Mercado Pago (T012) antes de produção com dinheiro real.
 
 Comandos rápidos:
 - Backend: `cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev`

@@ -5,6 +5,7 @@ import br.com.fasttique.sales.domain.EmailStatus;
 import br.com.fasttique.sales.domain.Order;
 import br.com.fasttique.sales.domain.OrderStatus;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -57,4 +58,21 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select o from Order o where o.id = :id")
     Optional<Order> lockById(@Param("id") UUID id);
+
+    @Query("""
+            select o from Order o
+             where o.gateway is not null
+               and o.gatewayPaymentId is not null
+               and (
+                    (o.status = br.com.fasttique.sales.domain.OrderStatus.PENDING_PAYMENT
+                     and o.updatedAt <= :pendingCutoff)
+                 or (o.status in (br.com.fasttique.sales.domain.OrderStatus.EXPIRED,
+                                  br.com.fasttique.sales.domain.OrderStatus.CANCELLED)
+                     and o.updatedAt >= :lateSince)
+               )
+             order by o.updatedAt asc
+            """)
+    List<Order> findReconcilable(@Param("pendingCutoff") Instant pendingCutoff,
+                                 @Param("lateSince") Instant lateSince,
+                                 Pageable pageable);
 }

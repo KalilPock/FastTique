@@ -14,6 +14,7 @@ import tailwindcss from '@tailwindcss/vite';
 function spaFallbackPlugin() {
   const rewrites = [
     { pattern: /^\/ingresso\/[^/]+\/?$/, to: '/ingresso/' },
+    { pattern: /^\/e\/[^/]+\/?$/, to: '/e/' },
     { pattern: /^\/painel\/.+/, to: '/painel/' },
     { pattern: /^\/portaria\/.+/, to: '/portaria/' },
   ];

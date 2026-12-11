@@ -36,42 +36,42 @@ Ordem de execução: P0.1 → P0.6. Não iniciar P1 antes de concluir e validar 
 
 ## P1 — altos (não executar antes do P0)
 
-- [ ] **P1.7 — Reconciliação ativa de pagamentos**
+- [x] **P1.7 — Reconciliação ativa de pagamentos**
   - Arquivos: `backend/src/main/java/br/com/fasttique/sales/repository/OrderRepository.java`, novo job/serviço de reconciliação, `WebhookIngestionService.java`, testes.
   - Objetivo: consultar periodicamente pedidos pendentes no gateway e recuperar webhooks perdidos/atrasados, com fallback por `external_reference`.
   - Validação: pedido pendente sem webhook é confirmado após execução do job; execução repetida é idempotente; pedido pago tarde segue para `PAID_LATE`.
 
-- [ ] **P1.8 — Corrigir cálculo do líquido do organizador**
+- [x] **P1.8 — Corrigir cálculo do líquido do organizador**
   - Arquivos: `MercadoPagoGateway.java`, testes de pagamento.
   - Objetivo: usar `transaction_details.net_received_amount` ou filtrar `fee_details` por `fee_payer`, sem descontar taxas pagas pelo comprador.
   - Validação: fixtures com `fee_payer= buyer` e `seller` produzem o líquido correto do organizador.
 
-- [ ] **P1.9 — Limitar corpo do webhook antes de ler**
+- [x] **P1.9 — Limitar corpo do webhook antes de ler**
   - Arquivos: `WebhookController.java`, `WebhookIngestionService.java`, testes.
   - Objetivo: rejeitar `Content-Length` acima de 64 KB e ler via stream limitado, sem `readAllBytes()` ilimitado.
   - Validação: request acima do limite retorna 400 sem alocar o corpo inteiro; request válido continua processando.
 
-- [ ] **P1.10 — Retenção e redação de `webhook_logs`**
+- [x] **P1.10 — Retenção e redação de `webhook_logs`**
   - Arquivos: nova migration Flyway, `WebhookLogService.java`, job de expurgo, testes.
-  - Objetivo: não persistir headers sensíveis, limitar retenção de payload bruto e permitir expurgo periódico.
-  - Validação: headers sensíveis ausentes; registros antigos são removidos; webhook recente permanece auditável.
+  - Objetivo: não persistir headers sensíveis, limitar retenção de payload bruto por redação (sem deletar, pois a tabela é append-only) e permitir expurgo periódico do payload.
+  - Validação: headers sensíveis ausentes; payloads antigos são redigidos e o registro permanece auditável; webhook recente mantém o payload.
 
-- [ ] **P1.11 — Idempotência offline por dispositivo persistente e escrita atômica**
+- [x] **P1.11 — Idempotência offline por dispositivo persistente e escrita atômica**
   - Arquivos: `frontend/src/components/portaria/PortariaApp.tsx`, `frontend/src/lib/offline/db.ts`, testes.
   - Objetivo: persistir `deviceId` em `localStorage` e tornar `isConsumed` + `markConsumed` + enqueue uma operação atômica.
   - Validação: reload mantém o mesmo device e não gera conflito falso; dois scans concorrentes do mesmo QR não enfileiram duplicatas.
 
-- [ ] **P1.12 — Tratar violação de unicidade no check-in**
+- [x] **P1.12 — Tratar violação de unicidade no check-in**
   - Arquivos: `CheckInService.java`, `OfflineSyncService.java`, testes.
-  - Objetivo: capturar `DataIntegrityViolationException` de `(device_id, client_event_id)` e responder replay/ALREADY_USED em vez de 500.
+  - Objetivo: tratar conflito de `(device_id, client_event_id)` com `INSERT ... ON CONFLICT DO NOTHING` (equivalente a capturar `DataIntegrityViolationException`, sem envenenar a transação) e responder replay/ALREADY_USED em vez de 500.
   - Validação: duas requisições concorrentes com mesmo `clientEventId` retornam sucesso idempotente.
 
-- [ ] **P1.13 — Debounce e estabilidade do scanner**
+- [x] **P1.13 — Debounce e estabilidade do scanner**
   - Arquivos: `frontend/src/components/portaria/Scanner.tsx`, `PortariaApp.tsx`, testes.
   - Objetivo: estabilizar `onScan` e adicionar cooldown para evitar múltiplas leituras e reinício da câmera a cada render.
   - Validação: callback estável não reinicia a câmera; QR fixo produz uma leitura por janela de cooldown.
 
-- [ ] **P1.14 — CORS/prod URLs e rota dinâmica de eventos**
+- [x] **P1.14 — CORS/prod URLs e rota dinâmica de eventos**
   - Arquivos: `CorsConfig.java`, `application-prod.yml`, `infra/.env.example`, `frontend/src/pages/e/[slug].astro`, `frontend/netlify.toml`, `frontend/public/_redirects`, testes.
   - Objetivo: normalizar origins, eliminar defaults localhost em produção e permitir eventos novos sem rebuild/404.
   - Validação: origin com barra final funciona; evento criado após deploy resolve `/e/<slug>`; build de produção não contém localhost em URLs públicas.

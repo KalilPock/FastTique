@@ -40,6 +40,7 @@ public class OfflineSyncService {
 
     private final TicketRepository ticketRepository;
     private final CheckInAttemptRepository checkInAttemptRepository;
+    private final CheckInAttemptRecorder attemptRecorder;
     private final DoorSaleEntryRepository doorSaleEntryRepository;
     private final EventRepository eventRepository;
     private final UserRepository userRepository;
@@ -48,6 +49,7 @@ public class OfflineSyncService {
 
     public OfflineSyncService(TicketRepository ticketRepository,
                               CheckInAttemptRepository checkInAttemptRepository,
+                              CheckInAttemptRecorder attemptRecorder,
                               DoorSaleEntryRepository doorSaleEntryRepository,
                               EventRepository eventRepository,
                               UserRepository userRepository,
@@ -55,6 +57,7 @@ public class OfflineSyncService {
                               TenantGuard tenantGuard) {
         this.ticketRepository = ticketRepository;
         this.checkInAttemptRepository = checkInAttemptRepository;
+        this.attemptRecorder = attemptRecorder;
         this.doorSaleEntryRepository = doorSaleEntryRepository;
         this.eventRepository = eventRepository;
         this.userRepository = userRepository;
@@ -129,32 +132,42 @@ public class OfflineSyncService {
 
         Optional<Ticket> located = locate(event.getId(), item);
         if (updated == 1) {
-            CheckInAttempt attempt = record(event.getOrganizationId(), event.getId(), located.orElse(null),
-                    null, operatorUserId, deviceId, item.clientEventId(),
-                    CheckInSource.OFFLINE_SYNC, CheckInResult.ADMITTED, true, scannedAt);
-            return new SyncItemResult(item.clientEventId(), "APPLIED", null, attempt.getId());
+            var recorded = attemptRecorder.record(event.getOrganizationId(), event.getId(),
+                    located.map(Ticket::getId).orElse(null), null, operatorUserId, deviceId,
+                    item.clientEventId(), CheckInSource.OFFLINE_SYNC, CheckInResult.ADMITTED,
+                    true, scannedAt);
+            return toResult(event.getId(), recorded, "APPLIED", null);
         }
 
         if (located.isEmpty()) {
-            CheckInAttempt attempt = record(event.getOrganizationId(), event.getId(), null,
+            var recorded = attemptRecorder.record(event.getOrganizationId(), event.getId(), null,
                     item.qrToken(), operatorUserId, deviceId, item.clientEventId(),
                     CheckInSource.OFFLINE_SYNC, CheckInResult.CONFLICT_UNKNOWN_TOKEN, true, scannedAt);
-            return new SyncItemResult(item.clientEventId(), "CONFLICT_UNKNOWN_TOKEN", null, attempt.getId());
+            return toResult(event.getId(), recorded, "CONFLICT_UNKNOWN_TOKEN", null);
         }
 
         Ticket ticket = located.get();
         if (ticket.getStatus() == TicketStatus.CANCELLED) {
-            CheckInAttempt attempt = record(event.getOrganizationId(), event.getId(), ticket,
+            var recorded = attemptRecorder.record(event.getOrganizationId(), event.getId(), ticket.getId(),
                     null, operatorUserId, deviceId, item.clientEventId(),
                     CheckInSource.OFFLINE_SYNC, CheckInResult.CONFLICT_CANCELLED, true, scannedAt);
-            return new SyncItemResult(item.clientEventId(), "CONFLICT_CANCELLED", null, attempt.getId());
+            return toResult(event.getId(), recorded, "CONFLICT_CANCELLED", null);
         }
 
-        CheckInAttempt attempt = record(event.getOrganizationId(), event.getId(), ticket,
+        var recorded = attemptRecorder.record(event.getOrganizationId(), event.getId(), ticket.getId(),
                 null, operatorUserId, deviceId, item.clientEventId(),
                 CheckInSource.OFFLINE_SYNC, CheckInResult.CONFLICT_DUPLICATE, true, scannedAt);
-        return new SyncItemResult(item.clientEventId(), "CONFLICT_DUPLICATE",
-                firstCheckIn(ticket), attempt.getId());
+        return toResult(event.getId(), recorded, "CONFLICT_DUPLICATE", firstCheckIn(ticket));
+    }
+
+    private SyncItemResult toResult(UUID eventId, CheckInAttemptRecorder.RecordedAttempt recorded,
+                                    String outcome, CheckInService.FirstCheckIn first) {
+        if (!recorded.inserted()) {
+            return new SyncItemResult(recorded.attempt().getClientEventId(), "REPLAYED",
+                    firstCheckInForAttempt(eventId, recorded.attempt()), recorded.attempt().getId());
+        }
+        return new SyncItemResult(recorded.attempt().getClientEventId(), outcome,
+                first, recorded.attempt().getId());
     }
 
     private SyncItemResult processDoorSale(Event event, UUID operatorUserId, String deviceId, SyncItem item) {
@@ -191,25 +204,6 @@ public class OfflineSyncService {
             return ticketRepository.findByIdAndEventId(item.ticketId(), eventId);
         }
         return ticketRepository.findByEventIdAndQrToken(eventId, item.qrToken());
-    }
-
-    private CheckInAttempt record(UUID organizationId, UUID eventId, Ticket ticket, String qrTokenPresented,
-                                  UUID operatorUserId, String deviceId, UUID clientEventId,
-                                  CheckInSource source, CheckInResult result, boolean locallyValidated,
-                                  Instant scannedAt) {
-        CheckInAttempt attempt = new CheckInAttempt();
-        attempt.setOrganizationId(organizationId);
-        attempt.setEventId(eventId);
-        attempt.setTicketId(ticket == null ? null : ticket.getId());
-        attempt.setQrTokenPresented(qrTokenPresented);
-        attempt.setOperatorUserId(operatorUserId);
-        attempt.setDeviceId(deviceId);
-        attempt.setClientEventId(clientEventId);
-        attempt.setSource(source);
-        attempt.setResult(result);
-        attempt.setLocallyValidated(locallyValidated);
-        attempt.setScannedAt(scannedAt);
-        return checkInAttemptRepository.save(attempt);
     }
 
     private CheckInService.FirstCheckIn firstCheckInForAttempt(UUID eventId, CheckInAttempt attempt) {

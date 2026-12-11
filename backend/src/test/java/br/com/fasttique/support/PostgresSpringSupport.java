@@ -36,6 +36,7 @@ import java.util.UUID;
 @SpringBootTest(properties = {
         "app.payment.mode=mock",
         "app.sales.expiration-interval-ms=3600000",
+        "app.sales.reconciliation-enabled=false",
         "spring.jpa.hibernate.ddl-auto=validate"
 })
 public abstract class PostgresSpringSupport extends PostgresContainerSupport {

@@ -1,5 +1,7 @@
 package br.com.fasttique.payment.webhook;
 
+import br.com.fasttique.common.error.DomainErrorCode;
+import br.com.fasttique.common.error.DomainException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -15,11 +17,14 @@ import java.util.Map;
 
 /**
  * Single webhook entry point per provider (contracts §4.1). The raw body is read
- * as a String and never re-serialized before signature verification.
+ * as a String and never re-serialized before signature verification. The body is
+ * capped before allocation so an oversized request is rejected at the edge.
  */
 @RestController
 @RequestMapping("/api/v1/webhooks")
 public class WebhookController {
+
+    private static final int MAX_BODY_BYTES = 64 * 1024;
 
     private final WebhookIngestionService ingestionService;
 
@@ -30,7 +35,7 @@ public class WebhookController {
     @PostMapping("/{provider}")
     public ResponseEntity<Map<String, String>> receive(@PathVariable String provider,
                                                        HttpServletRequest request) throws IOException {
-        String rawBody = new String(request.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        String rawBody = readLimitedBody(request);
 
         Map<String, String> headers = new LinkedHashMap<>();
         Enumeration<String> names = request.getHeaderNames();
@@ -46,6 +51,23 @@ public class WebhookController {
         WebhookOutcome outcome = ingestionService.ingest(provider, rawBody, headers,
                 queryParams, clientIp(request));
         return ResponseEntity.ok(Map.of("result", outcome.name()));
+    }
+
+    private String readLimitedBody(HttpServletRequest request) throws IOException {
+        long declaredLength = request.getContentLengthLong();
+        if (declaredLength > MAX_BODY_BYTES) {
+            throw bodyTooLarge();
+        }
+        byte[] bytes = request.getInputStream().readNBytes(MAX_BODY_BYTES + 1);
+        if (bytes.length > MAX_BODY_BYTES) {
+            throw bodyTooLarge();
+        }
+        return new String(bytes, StandardCharsets.UTF_8);
+    }
+
+    private DomainException bodyTooLarge() {
+        return new DomainException(DomainErrorCode.VALIDATION_ERROR,
+                "Webhook excede o limite de 64 KB.");
     }
 
     private String clientIp(HttpServletRequest request) {

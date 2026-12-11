@@ -126,3 +126,114 @@ test('painel: redirects to login without a session', async ({ page }) => {
   await page.goto('/painel/');
   await expect(page).toHaveURL(/\/entrar\/?$/);
 });
+
+test('painel: resend e-mail, issue late tickets and mark refunded', async ({ page }) => {
+  await seedSession(page);
+
+  await page.route('**/api/v1/organizer/events/*/dashboard', (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { 'Content-Type': 'application/json', ETag: '"e2e-etag"' },
+      body: JSON.stringify(dashboard),
+    }),
+  );
+
+  const orders = [
+    {
+      orderId: 'order-paid',
+      createdAt: '2026-11-30T12:00:00Z',
+      status: 'PAID',
+      buyerName: 'Maria Paga',
+      buyerEmailMasked: 'mar***@exemplo.com',
+      buyerCpfMasked: '***.456.789-**',
+      quantity: 2,
+      totalCents: 10000,
+      lotName: 'Lote 1',
+      emailStatus: 'FAILED',
+      accessToken: 'access-paid',
+    },
+    {
+      orderId: 'order-late-issue',
+      createdAt: '2026-11-30T12:05:00Z',
+      status: 'PAID_LATE',
+      buyerName: 'João Tarde',
+      buyerEmailMasked: 'joa***@exemplo.com',
+      buyerCpfMasked: '***.123.456-**',
+      quantity: 1,
+      totalCents: 5000,
+      lotName: 'Lote 1',
+      emailStatus: 'FAILED',
+      accessToken: 'access-late-issue',
+    },
+    {
+      orderId: 'order-late-refund',
+      createdAt: '2026-11-30T12:10:00Z',
+      status: 'PAID_LATE',
+      buyerName: 'Ana Tardia',
+      buyerEmailMasked: 'ana***@exemplo.com',
+      buyerCpfMasked: '***.987.654-**',
+      quantity: 1,
+      totalCents: 5000,
+      lotName: 'Lote 1',
+      emailStatus: 'FAILED',
+      accessToken: 'access-late-refund',
+    },
+  ];
+
+  await page.route(
+    new RegExp(`/api/v1/organizer/events/${eventId}/orders\\?`),
+    (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ items: orders, nextCursor: null }),
+      }),
+  );
+
+  const resendBodies: unknown[] = [];
+  await page.route(`**/api/v1/organizer/events/${eventId}/orders/*/resend-email`, (route) => {
+    resendBodies.push(route.request().postDataJSON());
+    return route.fulfill({
+      status: 202,
+      contentType: 'application/json',
+      body: JSON.stringify({ emailStatus: 'NOT_SENT' }),
+    });
+  });
+
+  const resolveBodies: unknown[] = [];
+  await page.route(
+    `**/api/v1/organizer/events/${eventId}/orders/*/resolve-late-payment`,
+    (route) => {
+      resolveBodies.push(route.request().postDataJSON());
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ orderId: 'order-late-issue', status: 'PAID', ticketsIssued: 1 }),
+      });
+    },
+  );
+
+  await page.goto('/painel/');
+  await page.getByRole('tab', { name: 'Pedidos' }).click();
+
+  const paidCard = page.getByRole('article').filter({ hasText: 'Maria Paga' });
+  await expect(paidCard.getByText('Pago', { exact: true })).toBeVisible();
+  await paidCard.getByRole('button', { name: 'Reenviar e-mail' }).click();
+  await paidCard.getByLabel('E-mail alternativo (opcional)').fill('novo@exemplo.com');
+  await paidCard.getByRole('button', { name: 'Confirmar reenvio' }).click();
+  await expect(
+    page.getByText('Reenvio de e-mail solicitado. O status final aparece na lista.'),
+  ).toBeVisible();
+
+  const issueCard = page.getByRole('article').filter({ hasText: 'João Tarde' });
+  await issueCard.getByRole('button', { name: 'Emitir ingressos' }).click();
+  await expect(page.getByText('Ingressos emitidos para o pagamento tardio.')).toBeVisible();
+
+  const refundCard = page.getByRole('article').filter({ hasText: 'Ana Tardia' });
+  page.once('dialog', (dialog) => dialog.accept());
+  await refundCard.getByRole('button', { name: 'Marcar estornado' }).click();
+  await expect(page.getByText('Pedido marcado como estornado.')).toBeVisible();
+
+  expect(resendBodies).toEqual([{ toEmail: 'novo@exemplo.com' }]);
+  expect(resolveBodies).toEqual([{ action: 'ISSUE' }, { action: 'MARK_REFUNDED' }]);
+});

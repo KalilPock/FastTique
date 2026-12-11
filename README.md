@@ -40,7 +40,7 @@ As regras arquiteturais, restrições de escopo e gates obrigatórios (testes de
 
 ## Status do Projeto
 
-MVP implementado (Fases 1–7 concluídas) e hardening P1 aplicado (reconciliação de pagamentos, webhook limitado/redigido, idempotência de check-in, CORS/rotas dinâmicas). Backend: `./mvnw test` (94 testes verdes). Frontend: `npm run typecheck && npm run test && npm run build` (15 testes, verde). Pendente: validação manual em Sandbox Mercado Pago (T012) antes de produção com dinheiro real.
+MVP implementado (Fases 1–7 concluídas) e hardening P1 aplicado (reconciliação de pagamentos, webhook limitado/redigido, idempotência de check-in, CORS/rotas dinâmicas). Backend: `./mvnw test` (98 testes verdes). Frontend: `npm run typecheck && npm run test && npm run build` (15 testes) e 8 E2E Playwright (checkout, ingresso, painel, portaria offline), verdes. Pendente: validação manual em Sandbox Mercado Pago (T012) antes de produção com dinheiro real.
 
 ### Desenvolvimento local (mock)
 
@@ -64,6 +64,13 @@ curl -X POST "http://localhost:8081/api/v1/public/dev/orders/$TOKEN/pay"
 ```
 
 Encerrar: `bash infra/scripts/dev-down.sh` (ou `--wipe` para apagar o volume).
+
+### Validação Sandbox Mercado Pago (T012)
+
+Roteiro completo em [`docs/sandbox-t012-runbook.md`](docs/sandbox-t012-runbook.md).
+Apoio: `bash infra/scripts/sandbox-tunnel.sh` (túnel HTTPS + URLs no `.env`) e
+`bash infra/scripts/sandbox-order-report.sh <orderId|accessToken>` (evidência).
+O checklist de aceite fica em [`docs/sandbox-checklist.md`](docs/sandbox-checklist.md).
 
 ### Comandos rápidos
 - Testes backend: `cd backend && ./mvnw test`

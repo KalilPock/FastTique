@@ -40,7 +40,7 @@ Monorepo web app: `backend/src/`, `backend/src/test/`, `frontend/src/`, `fronten
 - [x] T009 [P] Create `infra/scripts/deploy.sh` and `infra/scripts/seed-concierge.sh` skeletons (org, event, lots, users, split credentials)
 - [x] T010 [P] Create `.github/workflows/backend-ci.yml` (`mvn verify`), `.github/workflows/backend-deploy.yml` (tests → buildx `linux/arm64` → GHCR → OCI compose) and `.github/workflows/frontend-ci.yml` (typecheck, Vitest, Astro build)
 - [x] T011 [P] Create `docs/sandbox-checklist.md` and `docs/runbook-evento.md` skeletons with R1 and contingency sections
-- [ ] T012 [P] Execute the R1 Sandbox checklist from `research.md` and record evidence in `docs/sandbox-checklist.md` **before** any Mercado Pago adapter code (OAuth, `application_fee`, external-bank payment, D+0, `fee_details`, `x-signature`, idempotency, refund) ⏳ PENDENTE — validação manual externa no Sandbox do Mercado Pago (R1); ver `docs/sandbox-checklist.md` (seções 1–4). Deixada aberta intencionalmente.
+- [ ] T012 [P] Execute the R1 Sandbox checklist from `research.md` and record evidence in `docs/sandbox-checklist.md` **before** any Mercado Pago adapter code (OAuth, `application_fee`, external-bank payment, D+0, `fee_details`, `x-signature`, idempotency, refund) ⏳ PENDENTE — validação manual externa no Sandbox do Mercado Pago (R1); ver `docs/sandbox-checklist.md` (seções 1–4). Deixada aberta intencionalmente. Pacote pronto: `docs/sandbox-t012-runbook.md`, `infra/scripts/sandbox-tunnel.sh`, `infra/scripts/sandbox-order-report.sh`.
 - [x] T013 [P] Create test support in `backend/src/test/java/br/com/fasttique/support/`: `PostgresContainerSupport.java` (PostgreSQL 16), `WireMockMercadoPago.java`, `WireMockBrevo.java`, `Fixtures.java`
 
 ---

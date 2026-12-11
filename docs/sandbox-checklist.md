@@ -2,6 +2,7 @@
 
 **Feature**: `001-mvp-fasttique-pix`
 **Source**: `specs/001-mvp-fasttique-pix/research.md` §3
+**Runbook**: [`docs/sandbox-t012-runbook.md`](sandbox-t012-runbook.md) — step-by-step commands, tunnel helper and report script.
 **Status**: ⏳ PENDING — requires manual validation in the Mercado Pago Sandbox.
 **Blocking**: This checklist MUST be 100% green before implementing `MercadoPagoGateway` (T054) or deploying with real money.
 
@@ -22,7 +23,7 @@
 ## 2. Validation checklist
 
 - [ ] **OAuth Marketplace**: authorization code → access/refresh token; automatic refresh for the organizer linked to FastTique
-- [ ] **Split Pix with `application_fee`**: `POST /v1/payments` with `payment_method_id: "pix"`, organizer OAuth token, `application_fee`, `external_reference`, `notification_url`, `date_of_expiration`
+- [ ] **Split Pix with `application_fee`**: `POST /v1/payments` with `payment_method_id: "pix"`, organizer OAuth token, `application_fee`, `external_reference`, `notification_url` (and `date_of_expiration` only for holds above the short-window threshold)
 - [ ] **QR Code**: `status = pending` and `point_of_interaction.transaction_data.qr_code` / `qr_code_base64`
 - [ ] **External payment (critical)**: paid from an external bank account; no internal-balance rejection; `application_fee` lands in FastTique; net settles to organizer D+0 (or documented D+1)
 - [ ] **Webhook signature**: HMAC-SHA256 manifest `id:{data.id};request-id:{x-request-id};ts:{ts};`, constant-time comparison
@@ -44,6 +45,15 @@ If any item fails: do NOT ship Mercado Pago as the primary gateway. Run the
 equivalent Efí checklist (R1-B) and swap only the `PaymentGatewayPort` adapter.
 
 ## 4. Evidence log
+
+Collect the sanitized report with:
+
+```bash
+bash infra/scripts/sandbox-order-report.sh <orderId|accessToken>
+```
+
+The report contains only ids, statuses, counts and amounts — do not paste buyer
+CPF, e-mail or full gateway payloads.
 
 | Date | Environment | Payment ID | Scenario | Result | Sanitized payload / report | Owner |
 |---|---|---|---|---|---|---|

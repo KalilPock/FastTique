@@ -76,5 +76,6 @@ O checklist de aceite fica em [`docs/sandbox-checklist.md`](docs/sandbox-checkli
 - Testes backend: `cd backend && ./mvnw test`
 - Testes frontend: `cd frontend && npm run test`
 - E2E (Playwright): `cd frontend && npx playwright test`
+- Carga (k6): `bash load/run-local.sh` (ver [`load/README.md`](load/README.md))
 - Build frontend: `cd frontend && npm run build`
 - Deploy: `bash infra/scripts/deploy.sh` (OCI) + Netlify (frontend)

@@ -1,0 +1,23 @@
+services:
+  backend:
+    environment:
+      # Non-prod profile keeps the dev-only Pix simulator enabled and skips the
+      # production config validator. Payment mode still comes from infra/.env.
+      SPRING_PROFILES_ACTIVE: dev
+
+  seed:
+    image: postgres:16-alpine
+    restart: "no"
+    env_file:
+      - .env
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-fasttique}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      PGDATABASE: ${POSTGRES_DB:-fasttique}
+    volumes:
+      - ./db/seed-dev.sql:/seed/dev.sql:ro
+    entrypoint: ["psql", "-v", "ON_ERROR_STOP=1", "-f", "/seed/dev.sql"]
+    depends_on:
+      backend:
+        condition: service_healthy

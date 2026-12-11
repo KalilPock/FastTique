@@ -42,10 +42,32 @@ As regras arquiteturais, restrições de escopo e gates obrigatórios (testes de
 
 MVP implementado (Fases 1–7 concluídas) e hardening P1 aplicado (reconciliação de pagamentos, webhook limitado/redigido, idempotência de check-in, CORS/rotas dinâmicas). Backend: `./mvnw test` (94 testes verdes). Frontend: `npm run typecheck && npm run test && npm run build` (15 testes, verde). Pendente: validação manual em Sandbox Mercado Pago (T012) antes de produção com dinheiro real.
 
-Comandos rápidos:
-- Backend: `cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev`
+### Desenvolvimento local (mock)
+
+Em um comando (PostgreSQL + backend `mock` + seed + Astro dev):
+
+```bash
+bash infra/scripts/dev-up.sh
+```
+
+- Página pública: http://localhost:4321/e/favo-sonoro
+- Login organizador: `organizador@favo-sonoro.test` / `FastTique!2026`
+- Login portaria: `portaria@favo-sonoro.test` / `FastTique!2026`
+- API: http://localhost:8081/actuator/health
+
+Para aprovar um Pix do checkout mock e ver os ingressos:
+
+```bash
+TOKEN=$(docker exec infra-postgres-1 psql -U fasttique -d fasttique -tAc \
+  "select access_token from orders where status='PENDING_PAYMENT' order by created_at desc limit 1")
+curl -X POST "http://localhost:8081/api/v1/public/dev/orders/$TOKEN/pay"
+```
+
+Encerrar: `bash infra/scripts/dev-down.sh` (ou `--wipe` para apagar o volume).
+
+### Comandos rápidos
 - Testes backend: `cd backend && ./mvnw test`
-- Frontend dev: `cd frontend && npm ci && npm run dev`
-- Testes frontend: `cd frontend && npm run test && npx playwright test`
+- Testes frontend: `cd frontend && npm run test`
+- E2E (Playwright): `cd frontend && npx playwright test`
 - Build frontend: `cd frontend && npm run build`
 - Deploy: `bash infra/scripts/deploy.sh` (OCI) + Netlify (frontend)

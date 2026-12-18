@@ -27,6 +27,7 @@ public class ProductionConfigurationValidator {
     private final String mercadoPagoOauthRedirectUri;
     private final String credentialKey;
     private final String jwtSecret;
+    private final String brevoApiKey;
     private final String frontendUrl;
     private final String corsOrigins;
 
@@ -40,6 +41,7 @@ public class ProductionConfigurationValidator {
             @Value("${app.mercado-pago.oauth-redirect-uri:}") String mercadoPagoOauthRedirectUri,
             @Value("${app.crypto.credential-key:}") String credentialKey,
             @Value("${app.security.jwt-secret:}") String jwtSecret,
+            @Value("${app.brevo.api-key:}") String brevoApiKey,
             @Value("${app.frontend-url:}") String frontendUrl,
             @Value("${app.cors.allowed-origins:}") String corsOrigins) {
         this.deploymentEnvironment = deploymentEnvironment;
@@ -51,6 +53,7 @@ public class ProductionConfigurationValidator {
         this.mercadoPagoOauthRedirectUri = mercadoPagoOauthRedirectUri;
         this.credentialKey = credentialKey;
         this.jwtSecret = jwtSecret;
+        this.brevoApiKey = brevoApiKey;
         this.frontendUrl = frontendUrl;
         this.corsOrigins = corsOrigins;
         validate();
@@ -72,6 +75,7 @@ public class ProductionConfigurationValidator {
         requireHttps(errors, "MP_OAUTH_REDIRECT_URI", mercadoPagoOauthRedirectUri);
         requireStrongSecret(errors, "CRED_KEY", credentialKey);
         requireStrongSecret(errors, "JWT_SECRET", jwtSecret);
+        requireText(errors, "BREVO_KEY", brevoApiKey);
         requireHttps(errors, "FRONTEND_URL", frontendUrl);
         requirePublicCorsOrigins(errors, corsOrigins);
 

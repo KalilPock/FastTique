@@ -79,3 +79,5 @@ O checklist de aceite fica em [`docs/sandbox-checklist.md`](docs/sandbox-checkli
 - Carga (k6): `bash load/run-local.sh` (ver [`load/README.md`](load/README.md))
 - Build frontend: `cd frontend && npm run build`
 - Deploy: [`docs/deploy-runbook.md`](docs/deploy-runbook.md) — `bash infra/scripts/deploy.sh` (OCI) + Netlify (frontend)
+- Provisionamento OCI: [`docs/oci-provisioning.md`](docs/oci-provisioning.md)
+- Revisão de segurança/qualidade: [`docs/security-review.md`](docs/security-review.md)

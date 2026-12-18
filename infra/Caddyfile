@@ -11,5 +11,18 @@
 
 {$CADDY_SITE_ADDRESS::80} {
 	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+		-Server
+	}
+
+	# Caddy ignores client-supplied X-Forwarded-For by default and sets it to
+	# the direct client address, so the rate limiter cannot be bypassed by a
+	# spoofed header. Do not enable trusted_proxies unless a CDN is added.
 	reverse_proxy backend:8080
 }

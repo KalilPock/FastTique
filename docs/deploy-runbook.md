@@ -10,13 +10,18 @@ na VM OCI ARM64; o frontend é estático e publicado na Netlify.
 
 ## 1. Pré-requisitos no host OCI
 
+O provisionamento detalhado (VCN, Security List, VM ARM64, firewall, Docker,
+DNS, backups e hardening) está em
+[`docs/oci-provisioning.md`](oci-provisioning.md). Resumo:
+
 - VM OCI Always Free ARM64 com Docker + Compose v2, portas **80** e **443**
   liberadas no Security List / firewall.
 - DNS `api.<domínio>` apontando para o IP público da VM (Caddy emite o TLS
   automaticamente via ACME).
-- Acesso SSH configurado para o usuário de deploy.
+- Acesso SSH configurado para o usuário de deploy, somente por chave.
 - Diretório de deploy (ex.: `/opt/fasttique`) com o repositório clonado e
-  `infra/.env` preenchido **apenas no host** (nunca commitar).
+  `infra/.env` preenchido **apenas no host** (nunca commitar), com
+  `chmod 600`.
 
 ## 2. `infra/.env` de produção
 

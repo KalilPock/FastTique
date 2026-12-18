@@ -14,7 +14,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@astrojs/react": "^4.4.2",
+    "@astrojs/react": "^7.1.10",
     "astro": "^5.18.2",
     "idb": "^8.0.4",
     "qr-scanner": "^1.4.2",

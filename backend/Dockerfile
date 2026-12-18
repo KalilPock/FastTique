@@ -10,7 +10,7 @@ RUN chmod +x mvnw && ./mvnw -B -ntp -DskipTests dependency:go-offline
 COPY src src
 RUN ./mvnw -B -ntp -DskipTests package
 
-FROM eclipse-temurin:21-jre AS runtime
+FROM eclipse-temurin:25-jre AS runtime
 WORKDIR /app
 
 RUN apt-get update \

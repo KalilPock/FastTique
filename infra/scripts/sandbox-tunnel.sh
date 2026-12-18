@@ -82,8 +82,10 @@ case "${provider}" in
     echo $! > "${PID_FILE}"
     public_url=""
     for _ in $(seq 1 30); do
-      public_url="$(grep -Eo 'https://[a-z0-9-]+\.trycloudflare\.com' "${LOG_FILE}" | head -n1 || true)"
+      public_url="$(grep -Eo 'https://[a-z0-9-]+\.trycloudflare\.com' "${LOG_FILE}" \
+        | grep -v '^https://api\.trycloudflare\.com$' | head -n1 || true)"
       [[ -n "${public_url}" ]] && break
+      kill -0 "$(cat "${PID_FILE}")" 2>/dev/null || break
       sleep 1
     done
     ;;
@@ -113,6 +115,7 @@ esac
 
 if [[ -z "${public_url}" ]]; then
   echo "error: could not obtain a public HTTPS URL; see ${LOG_FILE}" >&2
+  tail -n 5 "${LOG_FILE}" >&2 || true
   stop_tunnel
   exit 1
 fi

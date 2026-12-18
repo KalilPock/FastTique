@@ -186,6 +186,7 @@ T012 só fecha quando todos os itens estiverem verdes.
 | OAuth retorna `?mercadopago=error` | `state` expirado/inválido ou redirect URI divergente | Reinicie o fluxo e confira `MP_OAUTH_REDIRECT_URI` |
 | Pagamento aprovado, pedido pendente | Webhook perdido | Verifique `webhook_logs` e aguarde a reconciliação |
 | Túnel cai ao fechar o terminal | Processo filho encerrado | Rode novamente `sandbox-tunnel.sh` |
+| `SSL_ERROR_SYSCALL` / `EOF` ao criar quick tunnel | Rede bloqueia `api.trycloudflare.com:443` | Use `ngrok` (`TUNNEL_PROVIDER=ngrok`) ou uma URL pública/staging |
 | D+0 não confirmado | Liquidação do Sandbox | Documente D+1 e valide com o produtor (Plan B/Efí se inviável) |
 
 Se qualquer item crítico falhar, **não** habilite Mercado Pago como gateway

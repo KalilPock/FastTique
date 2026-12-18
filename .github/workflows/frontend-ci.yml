@@ -19,6 +19,9 @@ jobs:
   build:
     name: Typecheck, unit tests and Astro build
     runs-on: ubuntu-latest
+    env:
+      # Required by src/lib/api.ts for non-DEV builds; production value is set on Netlify.
+      PUBLIC_API_URL: http://localhost:8081/api/v1
     defaults:
       run:
         working-directory: frontend

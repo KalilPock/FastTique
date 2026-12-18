@@ -36,7 +36,8 @@ psql() {
 if [[ "${1:-}" == "--pending" ]]; then
   psql -P pager=off -c "
     select o.id, o.status, coalesce(o.gateway_payment_id, '-') as payment_id,
-           o.buyer_email, o.total_charged_cents, o.created_at
+           regexp_replace(o.buyer_email, '(^.).*(@.*$)', '\1***\2') as buyer_email_masked,
+           o.total_charged_cents, o.created_at
       from orders o
      where o.status in ('PENDING_PAYMENT', 'PAID_LATE', 'REFUNDED')
      order by o.created_at desc
@@ -59,7 +60,6 @@ report="$(psql -tA -v key="${key}" <<'SQL'
            'status', o.status,
            'gateway', o.gateway,
            'gateway_payment_id', o.gateway_payment_id,
-           'buyer_email', o.buyer_email,
            'quantity', o.quantity,
            'total_charged_cents', o.total_charged_cents,
            'platform_fee_cents', o.platform_fee_cents,

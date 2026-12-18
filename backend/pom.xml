@@ -31,7 +31,7 @@
         <bucket4j.version>8.10.1</bucket4j.version>
         <openpdf.version>2.4.0</openpdf.version>
         <zxing.version>3.5.4</zxing.version>
-        <wiremock.version>3.13.2</wiremock.version>
+        <wiremock.version>3.13.3</wiremock.version>
     </properties>
 
     <dependencies>

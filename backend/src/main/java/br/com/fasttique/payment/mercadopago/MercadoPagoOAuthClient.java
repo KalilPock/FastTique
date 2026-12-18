@@ -23,12 +23,14 @@ public class MercadoPagoOAuthClient {
     private final String clientId;
     private final String clientSecret;
     private final String redirectUri;
+    private final boolean testToken;
 
     public MercadoPagoOAuthClient(RestClient.Builder builder,
                                   @Value("${app.mercado-pago.base-url:https://api.mercadopago.com}") String baseUrl,
                                   @Value("${app.mercado-pago.client-id:}") String clientId,
                                   @Value("${app.mercado-pago.client-secret:}") String clientSecret,
-                                  @Value("${app.mercado-pago.oauth-redirect-uri:}") String redirectUri) {
+                                  @Value("${app.mercado-pago.oauth-redirect-uri:}") String redirectUri,
+                                  @Value("${app.mercado-pago.test-token:false}") boolean testToken) {
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofSeconds(5));
         requestFactory.setReadTimeout(Duration.ofSeconds(15));
@@ -37,6 +39,7 @@ public class MercadoPagoOAuthClient {
         this.clientId = clientId;
         this.clientSecret = clientSecret;
         this.redirectUri = redirectUri;
+        this.testToken = testToken;
     }
 
     public MercadoPagoCredentials exchangeAuthorizationCode(String code) {
@@ -47,6 +50,11 @@ public class MercadoPagoOAuthClient {
         form.add("client_secret", clientSecret);
         form.add("code", code);
         form.add("redirect_uri", redirectUri);
+        if (testToken) {
+            // Sandbox credentials: without this the OAuth token is live and test
+            // users are rejected with "user_allowed_only_in_test" on payments.
+            form.add("test_token", "true");
+        }
         return request(form);
     }
 

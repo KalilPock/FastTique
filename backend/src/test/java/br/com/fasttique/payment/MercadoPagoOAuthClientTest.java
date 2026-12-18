@@ -12,6 +12,7 @@ import org.springframework.web.client.RestClient;
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.containing;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
+import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -45,7 +46,7 @@ class MercadoPagoOAuthClientTest {
                                  "expires_in":7200,"user_id":123}
                                 """)));
         client = new MercadoPagoOAuthClient(RestClient.builder(), server.baseUrl(),
-                "client-id", "client-secret", "https://app.fasttique.test/oauth/callback");
+                "client-id", "client-secret", "https://app.fasttique.test/oauth/callback", false);
     }
 
     @AfterEach
@@ -62,6 +63,19 @@ class MercadoPagoOAuthClientTest {
         assertEquals("123", credentials.accountId());
         assertNotNull(credentials.expiresAt());
         assertTrue(credentials.expiresAt().isAfter(java.time.Instant.now().plusSeconds(3000)));
+    }
+
+    @Test
+    void exchangesTestTokenWhenSandboxEnabled() {
+        MercadoPagoOAuthClient sandboxClient = new MercadoPagoOAuthClient(
+                RestClient.builder(), server.baseUrl(),
+                "client-id", "client-secret", "https://app.fasttique.test/oauth/callback", true);
+
+        MercadoPagoCredentials credentials = sandboxClient.exchangeAuthorizationCode("code-1");
+
+        assertEquals("access-1", credentials.accessToken());
+        server.verify(postRequestedFor(urlEqualTo("/oauth/token"))
+                .withRequestBody(containing("test_token=true")));
     }
 
     @Test

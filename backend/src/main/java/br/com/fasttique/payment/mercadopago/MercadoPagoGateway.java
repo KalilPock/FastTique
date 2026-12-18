@@ -11,6 +11,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -31,13 +32,16 @@ public class MercadoPagoGateway implements PaymentGatewayPort {
     private final MercadoPagoClient client;
     private final MercadoPagoWebhookVerifier webhookVerifier;
     private final String notificationUrl;
+    private final String testPayerEmail;
 
     public MercadoPagoGateway(MercadoPagoClient client,
                               MercadoPagoWebhookVerifier webhookVerifier,
-                              @Value("${app.mercado-pago.notification-url:}") String notificationUrl) {
+                              @Value("${app.mercado-pago.notification-url:}") String notificationUrl,
+                              @Value("${app.mercado-pago.test-payer-email:}") String testPayerEmail) {
         this.client = client;
         this.webhookVerifier = webhookVerifier;
         this.notificationUrl = notificationUrl;
+        this.testPayerEmail = testPayerEmail;
     }
 
     @Override
@@ -113,7 +117,12 @@ public class MercadoPagoGateway implements PaymentGatewayPort {
 
     private Map<String, Object> payer(CreatePixChargeCommand command) {
         Map<String, Object> payer = new LinkedHashMap<>();
-        payer.put("email", command.payerEmail());
+        // In Mercado Pago's Sandbox the payer e-mail must belong to a test
+        // buyer account; with a live customer e-mail the API rejects the charge
+        // before generating the Pix QR (user_allowed_only_in_test). Leave
+        // MP_TEST_PAYER_EMAIL empty in production.
+        String email = StringUtils.hasText(testPayerEmail) ? testPayerEmail : command.payerEmail();
+        payer.put("email", email);
         String name = command.payerName() == null ? "" : command.payerName().trim();
         int split = name.indexOf(' ');
         payer.put("first_name", split > 0 ? name.substring(0, split) : name);

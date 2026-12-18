@@ -32,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class MercadoPagoGatewayTest {
 
     private WireMockMercadoPago mercadoPago;
+    private MercadoPagoClient client;
     private MercadoPagoGateway gateway;
 
     @BeforeEach
@@ -45,12 +46,12 @@ class MercadoPagoGatewayTest {
                                 {"id":"mp-1","status":"pending",
                                  "point_of_interaction":{"transaction_data":{"qr_code":"pix-code"}}}
                                 """)));
-        MercadoPagoClient client = new MercadoPagoClient(
+        client = new MercadoPagoClient(
                 RestClient.builder().requestFactory(new SimpleClientHttpRequestFactory()),
                 mercadoPago.baseUrl());
         gateway = new MercadoPagoGateway(client,
                 new MercadoPagoWebhookVerifier("webhook-secret", new ObjectMapper()),
-                "https://api.fasttique.test/webhooks/mercadopago");
+                "https://api.fasttique.test/webhooks/mercadopago", "");
     }
 
     @AfterEach
@@ -96,6 +97,26 @@ class MercadoPagoGatewayTest {
         mercadoPago.server().verify(putRequestedFor(urlEqualTo("/v1/payments/mp-1"))
                 .withHeader("Authorization", equalTo("Bearer access-token"))
                 .withRequestBody(equalToJson("{\"status\":\"cancelled\"}")));
+    }
+
+    @Test
+    void sendsBuyerEmailByDefault() {
+        gateway.createPixCharge(command(Instant.now().plus(10, ChronoUnit.MINUTES)));
+
+        assertTrue(lastRequest().contains("\"email\":\"maria@example.com\""));
+    }
+
+    @Test
+    void overridesPayerEmailWithSandboxTestBuyerWhenConfigured() {
+        MercadoPagoGateway sandboxGateway = new MercadoPagoGateway(client,
+                new MercadoPagoWebhookVerifier("webhook-secret", new ObjectMapper()),
+                "https://api.fasttique.test/webhooks/mercadopago",
+                "test_buyer@testuser.com");
+
+        sandboxGateway.createPixCharge(command(Instant.now().plus(10, ChronoUnit.MINUTES)));
+
+        assertTrue(lastRequest().contains("\"email\":\"test_buyer@testuser.com\""));
+        assertFalse(lastRequest().contains("maria@example.com"));
     }
 
     @Test

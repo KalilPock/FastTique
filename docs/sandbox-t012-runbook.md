@@ -7,6 +7,9 @@ real. A execução é manual e depende de contas reais no Mercado Pago Sandbox.
 Referências: [`docs/sandbox-checklist.md`](sandbox-checklist.md) e
 [`specs/001-mvp-fasttique-pix/research.md`](../specs/001-mvp-fasttique-pix/research.md).
 
+> Execução pausada em 2026-12-18: veja o handoff em
+> [`docs/sandbox-t012-progress.md`](sandbox-t012-progress.md).
+
 ## 0. Pré-requisitos
 
 - Conta de teste **vendedor/organizador** no Mercado Pago (CPF/MEI + dados de recebimento).

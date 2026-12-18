@@ -58,6 +58,8 @@ app:
     notification-url: ${MP_NOTIFICATION_URL:}
     oauth-authorization-url: ${MP_OAUTH_AUTHORIZATION_URL:https://auth.mercadopago.com.br/authorization}
     oauth-redirect-uri: ${MP_OAUTH_REDIRECT_URI:}
+    test-token: ${MP_TEST_TOKEN:false}
+    test-payer-email: ${MP_TEST_PAYER_EMAIL:}
   brevo:
     base-url: ${BREVO_BASE_URL:https://api.brevo.com}
     api-key: ${BREVO_KEY:}
